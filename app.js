@@ -228,7 +228,7 @@ function recapCard(n) {
   return `<div class="card" data-share="${esc(dateLong(n))}">${snapBtn()}<h3><a href="#night-${esc(n.id)}">Last night · ${esc(dateLong(n))}</a></h3>
     ${awardList(n.id)}
     <table style="margin-top:12px"><tbody>${n.ranked.map(e => `<tr><td>${who(e.p)}</td><td style="width:36%">${bar(e.result, max)}</td><td class="num">${mp(e.result)}</td></tr>`).join('')}</tbody></table>
-    <p style="margin:12px 0 0"><a href="#night-${esc(n.id)}">Full recap</a></p></div>`;
+    <p class="noshot" style="margin:12px 0 0"><a href="#night-${esc(n.id)}">Full recap</a></p></div>`;
 }
 function bar(v, max) {
   const w = Math.min(50, Math.abs(v) / max * 50);
@@ -705,7 +705,7 @@ async function snapBlob(card) {
   frame.innerHTML = `<div class="snaphead"><img src="icons/chip.svg" alt="" width="26" height="26"><b>The Bank</b><span></span></div>`;
   frame.querySelector('.snaphead span').textContent = card.dataset.share || '';
   const clone = card.cloneNode(true);
-  clone.querySelectorAll('[data-snap], details').forEach(x => x.remove());
+  clone.querySelectorAll('[data-snap], details, .row-btns, button, .btn, .noshot').forEach(x => x.remove()); // buttons don't belong in the picture
   clone.style.width = card.offsetWidth + 'px';
   const max = +card.dataset.rows;
   if (max) {
