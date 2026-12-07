@@ -235,6 +235,16 @@ function bar(v, max) {
   return `<div class="bar" aria-hidden="true"><i class="${v >= 0 ? 'u' : 'd'}" style="${v >= 0 ? 'left:50%' : 'right:50%'};width:${w}%"></i></div>`;
 }
 
+// talking points: an icon for each kind, and player names in bold
+const STORY_ICONS = [[/for the first time/, '🪑'], [/finished up .* running/, '🔥'], [/finished down .* running/, '🥶'], [/busted out .* in a row/, '💥'],
+  [/hasn't topped|first night win/, '🎯'], [/is back after/, '👋'], [/behind .* in the bank/, '💰'], [/needs new money/, '💸'], [/rivalry/i, '⚔️']];
+const storyIcon = t => (STORY_ICONS.find(([re]) => re.test(t)) || [, '♠'])[1];
+function boldNames(t) {
+  const names = Object.values(S.players).map(p => esc(p.name)).sort((x, y) => y.length - x.length);
+  if (!names.length) return esc(t);
+  const re = new RegExp('(' + names.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\w])', 'g');
+  return esc(t).replace(re, '<b>$1</b>');
+}
 function viewTonight() {
   const ng = Stats.nextGame(DATA.settings, S.nights, new Date());
   const ps = Object.values(S.players).sort((a, b) => b.games - a.games || a.name.localeCompare(b.name));
@@ -269,8 +279,8 @@ function viewTonight() {
       <div class="toggles" id="who">${ps.map(p => `<button type="button" class="toggle" data-id="${esc(p.id)}" aria-pressed="${sel.includes(p.id)}">${esc(p.name)}</button>`).join('')}</div></div>
     ${sel.length < 2 ? '<p class="empty">Pick at least two players.</p>' : `
     <div class="grid2">
-      <div style="display:grid;gap:12px"><h2>Talking points</h2>${stories.length ? `<ul class="stories">${stories.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '<p class="small">Nothing spicy. Yet.</p>'}
-        <div class="row-btns"><button class="btn" id="copy-preview" type="button">Copy preview for the group chat</button></div></div>
+      <div class="card" data-share="Next game · ${ng ? esc(dateLong({ date: ng.date })) : ''}">${snapBtn()}<h3>Talking points</h3>${stories.length ? `<ul class="stories">${stories.map(t => `<li><span class="si" aria-hidden="true">${storyIcon(t)}</span><span>${boldNames(t)}</span></li>`).join('')}</ul>` : '<p class="small">Nothing spicy. Yet.</p>'}
+        <div class="row-btns" style="margin-top:14px"><button class="btn" id="copy-preview" type="button">Copy preview for the group chat</button></div></div>
       <div class="card" data-share="Next game · ${ng ? esc(dateLong({ date: ng.date })) : ''}">${snapBtn()}<h3>Tale of the tape</h3><table><thead><tr><th>Player</th><th class="num">Bank</th><th class="hide-sm">Last 5</th><th class="num">Topped</th><th class="num">Up rate</th></tr></thead><tbody>
         ${tape.map(p => `<tr><td>${plink(p.id)}</td><td class="num">${money(p.balance)}</td><td class="hide-sm">${pips(p)}</td><td class="num">${p.nightWins}</td><td class="num">${pct(p.upRate)}</td></tr>`).join('')}
       </tbody></table></div>
