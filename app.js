@@ -708,6 +708,7 @@ async function snapBlob(card) {
   const clone = card.cloneNode(true);
   clone.querySelectorAll('[data-snap], details, .row-btns, button, .btn, .noshot').forEach(x => x.remove()); // buttons don't belong in the picture
   clone.style.width = card.offsetWidth + 'px';
+  clone.classList.remove('snapwrap'); // its room for the button isn't wanted in the picture
   const max = +card.dataset.rows;
   if (max) {
     const rows = [...clone.querySelectorAll('tbody tr')];
