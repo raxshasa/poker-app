@@ -262,13 +262,38 @@ function viewTonight() {
 
 function viewNights() {
   const ns = [...S.nights].reverse();
-  app.innerHTML = `<section class="band felt"><div class="wrap"><h1>${S.nights.length} nights at the table</h1>
-    <p class="lede">From ${esc(dateLong(S.nights[0]))} to ${esc(dateLong(latest()))}. Tap a night for the full recap.</p></div></section>
-  <section class="band"><div class="wrap card"><table class="stack"><thead><tr><th>Date</th><th>Topped by</th><th class="num">Players</th><th class="num">Biggest stack</th><th class="num">Busted</th></tr></thead><tbody>
-  ${ns.map(n => {
-    const big = n.entries.reduce((a, e) => e.chips > a.chips ? e : a, n.entries[0]);
-    return `<tr class="link" data-go="night-${esc(n.id)}"><td><a href="#night-${esc(n.id)}">${esc(dateLong(n))}</a></td><td>${nm(n.ranked[0].p)} <span class="up">${money(n.ranked[0].result, 1)}</span></td><td class="num">${n.entries.length}</td><td class="num">${nm(big.p)} · ${big.chips}</td><td class="num">${n.entries.filter(e => !e.chips).length}</td></tr>`;
-  }).join('')}</tbody></table></div></section>`;
+    const mini = n => { // one bar per player, best to worst, drawn to fill the box
+    const W = 64, H = 40, mid = H / 2, k = n.ranked.length, w = W / k;
+    const scale = Math.max(10, ...n.entries.map(e => Math.abs(e.result)));
+    const bars = n.ranked.map((e, i) => {
+      const h = Math.max(2, Math.abs(e.result) / scale * (mid - 1));
+      return `<rect x="${(i * w + w * 0.14).toFixed(1)}" y="${(e.result >= 0 ? mid - h : mid).toFixed(1)}" width="${(w * 0.72).toFixed(1)}" height="${h.toFixed(1)}" rx="1.5" class="${e.result >= 0 ? 'bu' : 'bd'}"/>`;
+    }).join('');
+    return `<svg class="nb" viewBox="0 0 ${W} ${H}" aria-hidden="true"><line x1="0" x2="${W}" y1="${mid}" y2="${mid}" class="bz"/>${bars}</svg>`;
+  };
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const card = n => {
+    const top = n.ranked[0], big = n.entries.reduce((a, e) => e.chips > a.chips ? e : a, n.entries[0]);
+    const busts = n.entries.filter(e => !e.chips).length, d = n.undated ? null : parseD(n.date);
+    return `<a class="nc" href="#night-${esc(n.id)}" aria-label="${esc(dateLong(n))}">
+      <span class="nd"><span>${d ? MON[d.getMonth()] : 'Early'}</span><b>${d ? d.getDate() : '?'}</b></span>
+      <span class="nm"><span class="nh">${nm(top.p)} topped it, <span class="up" style="white-space:nowrap">${money(top.result, 1)}</span></span>
+        <span class="ns">${n.entries.length} players · ${busts ? busts + ' bust' + (busts > 1 ? 's' : '') : 'no busts'} · biggest stack ${nm(big.p)}, ${big.chips.toLocaleString('en-GB')}</span></span>
+      ${mini(n)}
+      <svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
+    </a>`;
+  };
+  const groups = [];
+  for (const n of ns) {
+    const key = n.undated ? 'Before the sheet' : n.date.slice(0, 4);
+    const g = groups[groups.length - 1];
+    if (g && g.key === key) g.list.push(n); else groups.push({ key, list: [n] });
+  }
+  app.innerHTML = `<section class="band felt"><div class="wrap"><h1 style="margin:0">${S.nights.length} nights at the table</h1></div></section>
+  <section class="band"><div class="wrap">${groups.map(g => `
+    <h2 class="yr">${esc(g.key)} <span>· ${g.list.length} night${g.list.length > 1 ? 's' : ''}</span></h2>
+    <div class="nlist">${g.list.map(card).join('')}</div>`).join('')}
+  </div></section>`;
 }
 
 function viewNight(id) {
