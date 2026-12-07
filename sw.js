@@ -1,8 +1,8 @@
 // Service worker: lets the installed app open with no signal.
 // Network first for the app's own files (so a deploy shows up straight away), the cached copy when offline.
 // /api/ is never cached here: the page keeps its own last copy of the results.
-const CACHE = 'bank-v1';
-const SHELL = ['/', '/index.html', '/styles.css', '/app.js', '/stats.js', '/store.js', '/favicon.svg', '/icons/icon-192.png', '/manifest.webmanifest'];
+const CACHE = 'bank-v2';
+const SHELL = ['/', '/index.html', '/styles.css', '/app.js', '/stats.js', '/store.js', '/favicon.svg', '/icons/icon-192.png', '/icons/chip.svg', '/manifest.webmanifest'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

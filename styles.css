@@ -29,7 +29,7 @@ code{overflow-wrap:anywhere}
 /* top bar + felt */
 .top{background:var(--felt2);color:var(--felt-ink);display:flex;align-items:center;gap:20px;padding:10px max(5vw,16px);padding-top:max(10px,env(safe-area-inset-top));position:sticky;top:0;z-index:5}
 .brand{display:flex;align-items:center;gap:10px;font-weight:900;font-stretch:70%;font-size:22px;text-decoration:none;flex:none}
-.brand svg{width:30px;height:30px}
+.brand img{width:34px;height:34px;display:block}
 nav{display:flex;gap:4px;flex-wrap:wrap}
 nav a{display:flex;align-items:center;gap:7px;text-decoration:none;padding:10px 13px;border-radius:999px;font-weight:600;font-size:15px;opacity:.85;min-height:44px}
 nav a:hover{opacity:1;background:rgba(255,255,255,.08)}
@@ -120,7 +120,7 @@ tbody tr.link{cursor:pointer}tbody tr.link:hover{background:color-mix(in srgb,va
 .snapwrap .snap{top:6px;right:6px}
 .snapframe{position:fixed;left:-10000px;top:0;padding:16px;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif}
 .snaphead{display:flex;align-items:center;gap:8px;background:var(--felt2);color:var(--felt-ink);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:15px}
-.snaphead svg{width:22px;height:22px}.snaphead b{font-stretch:70%;font-weight:900;font-size:18px}
+.snaphead img{width:26px;height:26px;display:block}.snaphead b{font-stretch:70%;font-weight:900;font-size:18px}
 .snaphead span{margin-left:auto;font-weight:600;opacity:.9;text-align:right}
 .snapfoot{margin:10px 2px 0;font-size:12px;color:var(--mute)}
 

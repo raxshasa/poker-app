@@ -621,7 +621,7 @@ async function snapBlob(card) {
   const frame = document.createElement('div');
   frame.className = 'snapframe';
   frame.style.width = (card.offsetWidth + 32) + 'px';
-  frame.innerHTML = `<div class="snaphead"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#d3242f"/><circle cx="16" cy="16" r="10" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 3.85"/><circle cx="16" cy="16" r="6.5" fill="#fff"/></svg><b>The Bank</b><span></span></div>`;
+  frame.innerHTML = `<div class="snaphead"><img src="icons/chip.svg" alt="" width="26" height="26"><b>The Bank</b><span></span></div>`;
   frame.querySelector('.snaphead span').textContent = card.dataset.share || '';
   const clone = card.cloneNode(true);
   clone.querySelectorAll('[data-snap], details').forEach(x => x.remove());
