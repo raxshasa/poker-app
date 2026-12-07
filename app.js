@@ -155,7 +155,7 @@ function drawLine(svg, pts, opts = {}) {
   const d = pts.map((p, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p.y).toFixed(1)).join('');
   s += `<path d="${d}" fill="none" stroke="var(--felt)" stroke-width="${opts.spark ? 2 : 2.5}" stroke-linejoin="round" style="stroke:light-dark(var(--felt),#6fdc9f)"/>`;
   if (!opts.spark) pts.forEach((p, i) => {
-    if (p.dot) s += `<circle cx="${X(i)}" cy="${Y(p.y)}" r="${W < 520 ? 3 : 4}" fill="var(--${p.dot})"><title>${esc(p.tip || '')}</title></circle>`;
+    if (p.dot) s += `<circle cx="${X(i)}" cy="${Y(p.y)}" r="${W < 520 ? 3 : 4}" fill="var(--${p.dot})"${p.dot === 'gold' ? ' stroke="#8a6a12" stroke-width="1"' : ''}><title>${esc(p.tip || '')}</title></circle>`;
   });
   svg.innerHTML = s;
 }
@@ -434,7 +434,7 @@ function viewPlayer(id) {
       ${stat(p.form5 === null ? '–' : `<span class="${cls(p.form5)}">${money(p.form5, 1)}</span>`, 'form, last 5 (avg)')}${stat(p.longestUp, 'longest up streak')}
     </div></div>
     <div class="card" data-share="${esc(p.name)}">${snapBtn()}<h2>Bank over time</h2><div class="fig chart"><svg id="bal-chart" role="img" aria-label="${esc(p.name)}'s bank balance after each night"></svg></div>
-      <p class="small">Dots mark nights played: <span class="up">up</span> or <span class="down">down</span>. Flat stretches are nights sat out.</p></div>
+      <p class="small">Dots mark nights played: <span class="up">up</span>, <span class="down">down</span> or <span class="outk">cashed out</span>. Flat stretches are nights sat out.</p></div>
     <div class="grid2">
       <div class="card" data-share="${esc(p.name)}" data-rows="10">${snapBtn()}<h2>Night by night</h2><div class="scroll"><table><thead><tr><th>Date</th><th class="num">Finish</th><th class="num">In</th><th class="num">Chips</th><th class="num">Result</th></tr></thead><tbody>
         ${[...p.results].reverse().map(r => `<tr class="link" data-go="night-${esc(r.night)}"><td><a href="#night-${esc(r.night)}">${esc(dateShort(r))}</a></td><td class="num">${r.rank} of ${r.field}</td><td class="num">${money(r.stake)}</td><td class="num">${r.chips}</td><td class="num">${mp(r.result)}</td></tr>`).join('')}
@@ -448,7 +448,8 @@ function viewPlayer(id) {
   const pts = p.history.map(h => {
     const r = p.results.find(x => x.night === h.night);
     const n = S.nights.find(x => x.id === h.night);
-    return { y: h.bal, label: n.undated ? '' : n.date, dot: r ? (r.result >= 0 ? 'up' : 'down') : null, tip: r ? `${dateShort(n)}: ${money(r.result, 1)}, bank ${money(h.bal)}` : '' };
+    return { y: h.bal, label: n.undated ? '' : n.date, dot: r ? (r.out ? 'gold' : r.result >= 0 ? 'up' : 'down') : null, // yellow: money taken out of the bank that night
+      tip: r ? `${dateShort(n)}: ${money(r.result, 1)}${r.out ? `, cashed out ${money(r.out)}` : ''}, bank ${money(h.bal)}` : '' };
   });
   onDraw(svg, () => drawLine(svg, pts));
 }

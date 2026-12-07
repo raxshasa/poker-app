@@ -22,7 +22,7 @@ a{color:inherit}
 .small{font-size:13px;color:var(--mute)}
 .lede{font-size:17px;max-width:64ch;margin:0 0 1em}
 .num{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
-.up{color:var(--up)}.down{color:var(--down)}
+.up{color:var(--up)}.down{color:var(--down)}.outk{color:light-dark(#8a6a12,var(--gold));font-weight:600}
 .scroll{overflow-x:auto}
 code{overflow-wrap:anywhere}
 
