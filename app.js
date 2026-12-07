@@ -439,7 +439,7 @@ function viewPlayer(id) {
       <div class="card" data-share="${esc(p.name)}" data-rows="10">${snapBtn()}<h2>Night by night</h2><div class="scroll"><table><thead><tr><th>Date</th><th class="num">Finish</th><th class="num">In</th><th class="num">Chips</th><th class="num">Result</th></tr></thead><tbody>
         ${[...p.results].reverse().map(r => `<tr class="link" data-go="night-${esc(r.night)}"><td><a href="#night-${esc(r.night)}">${esc(dateShort(r))}</a></td><td class="num">${r.rank} of ${r.field}</td><td class="num">${money(r.stake)}</td><td class="num">${r.chips}</td><td class="num">${mp(r.result)}</td></tr>`).join('')}
       </tbody></table></div></div>
-      <div class="card" data-share="${esc(p.name)}">${snapBtn()}<h2>Head to head</h2><p class="small">Nights both played; who finished further up, and the total difference.</p><table><thead><tr><th>Against</th><th class="num">Met</th><th class="num">Record</th><th class="num">Net</th></tr></thead><tbody>
+      <div class="card" data-share="${esc(p.name)}">${snapBtn()}<h2>Head to head</h2><p class="small">Nights they both played. <b>Record</b> is nights ${esc(p.name)} finished ahead–behind–level. <b>Net</b> is how much better ${esc(p.name)}'s results were than theirs on those nights; minus means worse.</p><table><thead><tr><th>Against</th><th class="num">Met</th><th class="num">Record</th><th class="num">Net</th></tr></thead><tbody>
         ${others.map(({ o, h }) => `<tr><td>${who(o.id)}</td><td class="num">${h.met}</td><td class="num ${cls(h.aw - h.bw)}">${h.aw}–${h.bw}${h.tie ? '–' + h.tie : ''}</td><td class="num ${cls(h.net)}">${money(h.net, 1)}</td></tr>`).join('')}
       </tbody></table></div>
     </div>
