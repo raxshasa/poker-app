@@ -24,6 +24,33 @@ const nm = id => esc((S.players[id] || { name: id }).name);
 const plink = id => `<a class="pl" href="#player-${esc(id)}">${nm(id)}</a>`;
 const pips = (p, k = 5) => '<span class="pips" aria-label="Last ' + k + ' nights">' + p.results.slice(-k).map(r =>
   `<i class="pip ${!r.chips ? 'b' : r.result >= 0 ? 'u' : 'd'}" title="${esc(dateShort(r))}: ${esc(money(r.result, 1))}${!r.chips ? ' (bust)' : ''}"></i>`).join('') + '</span>';
+// each player gets their own chip colour, the same everywhere
+const PAL = [['#d3242f', '#fff'], ['#2456c7', '#fff'], ['#0f7a47', '#fff'], ['#e9b93a', '#14201a'], ['#7b3fb5', '#fff'], ['#1c1f1d', '#fff'], ['#e2672a', '#fff'], ['#0e8a9a', '#fff'], ['#d6337a', '#fff'], ['#f3efe4', '#14201a'], ['#7a4b2a', '#fff'], ['#5d7d1e', '#fff']];
+// colours go out in the order players joined, so nobody shares one until there are more than 12 of them
+const colourOf = id => { const k = Object.keys(S.players).indexOf(id); return PAL[(k < 0 ? 0 : k) % PAL.length]; };
+const initials = n => String(n).split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+const av = (id, size = '') => { const p = S.players[id], [bg, fg] = colourOf(id);
+  return `<span class="av ${size}" style="--c:${bg};--f:${fg}" aria-hidden="true">${esc(initials(p ? p.name : id))}</span>`; };
+const who = id => `<span class="who">${av(id)}${plink(id)}</span>`;
+const mp = v => `<span class="mp ${cls(v)}">${money(v, 1)}</span>`;
+const medal = i => i < 3 ? `<span class="medal m${i + 1}">${i + 1}</span>` : String(i + 1);
+const countTo = v => `<span data-count="${v}">${money(v)}</span>`;
+function countUp() { // money figures tick up from zero when a page opens
+  const els = document.querySelectorAll('[data-count]');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  els.forEach(el => {
+    const to = +el.dataset.count, t0 = performance.now(), dur = 900;
+    const step = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = money(to * e); if (k < 1 && el.isConnected) requestAnimationFrame(step); };
+    el.textContent = money(0); requestAnimationFrame(step);
+  });
+}
+function podium(rows, show) { // top three on blocks, 2-1-3
+  const top = rows.slice(0, 3); if (top.length < 2) return '';
+  const order = top.length === 3 ? [1, 0, 2] : [1, 0];
+  return `<div class="podium">${order.map(i => { const r = top[i];
+    return `<a class="pod pos${i + 1}" href="#player-${esc(r.p)}">${av(r.p, 'lg')}<span class="pn">${nm(r.p)}</span><span class="pv">${show(r.v)}</span><span class="step">${i + 1}</span></a>`; }).join('')}</div>`;
+}
 const daysTo = s => Math.round((parseD(s) - new Date(new Date().toDateString())) / 864e5);
 
 function toast(msg) {
@@ -54,6 +81,7 @@ function onDraw(el, fn) { if (!el) return; draws.push({ el, fn }); chartRO.obser
 const CHIPS = [['#d3242f', '#9e1820'], ['#f3efe4', '#c9c2ad'], ['#2456c7', '#183c8e'], ['#1c1f1d', '#000'], ['#e9b93a', '#b18620'], ['#7b3fb5', '#552a80']];
 function drawStacks(svg) {
   const W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
+  const anim = !svg.dataset.drawn; svg.dataset.drawn = 1;
   let ps = Object.values(S.players).filter(p => p.games).sort((a, b) => b.balance - a.balance);
   if (W < 520) ps = ps.slice(0, 7);
   const n = ps.length, col = W / n, rx = Math.min(col * 0.36, 38), ry = rx * 0.32;
@@ -75,7 +103,7 @@ function drawStacks(svg) {
     else g += `<ellipse cx="${cx}" cy="${bottom}" rx="${rx}" ry="${ry}" fill="none" stroke="rgba(255,255,255,.4)" stroke-dasharray="4 4"/>`;
     g += `<text class="amt" x="${cx}" y="${ty - ry - 8}" text-anchor="middle">£${Math.round(p.balance)}</text>`;
     g += `<text class="nm" x="${cx}" y="${H - 10}" text-anchor="middle">${esc(p.name)}</text>`;
-    out += `<a href="#player-${esc(p.id)}" aria-label="${esc(p.name)}: ${esc(money(p.balance))}">${g}</a>`;
+    out += `<a${anim ? ` class="in" style="--d:${i * 70}ms"` : ''} href="#player-${esc(p.id)}" aria-label="${esc(p.name)}: ${esc(money(p.balance))}">${g}</a>`;
   });
   svg.innerHTML = out;
 }
@@ -133,16 +161,16 @@ function viewTable() {
   const gap = ps[1] ? ps[0].balance - ps[1].balance : 0;
   const rows = ps.map((p, i) => {
     const e = last.entries.find(x => x.p === p.id);
-    return `<tr class="link" data-go="player-${esc(p.id)}"><td class="rk">${i + 1}</td><td>${plink(p.id)}</td>
-      <td class="num"><b>${money(p.balance)}</b></td>
-      <td class="num ${e ? cls(e.result) : ''}">${e ? money(e.result, 1) : '<span class="small">sat out</span>'}</td>
+    return `<tr class="link" data-go="player-${esc(p.id)}"><td class="rk">${medal(i)}</td><td>${who(p.id)}</td>
+      <td class="num"><b class="big">${money(p.balance)}</b></td>
+      <td class="num">${e ? mp(e.result) : '<span class="small">sat out</span>'}</td>
       <td class="hide-sm">${pips(p)}</td><td class="num hide-sm">${p.games}</td></tr>`;
   }).join('');
   const B = S.bank;
   app.innerHTML = `
   <section class="band felt"><div class="wrap hero">
     <p class="kicker">${esc(money(B.pot))} in the tin · ${ps.length} players · ${S.nights.length} nights</p>
-    <h1>${nm(lead.id)} leads the bank with ${money(lead.balance)}${gap ? `, ${money(gap)} clear of ${nm(ps[1].id)}` : ''}</h1>
+    <h1>${nm(lead.id)} leads the bank with ${countTo(lead.balance)}${gap ? `, ${money(gap)} clear of ${nm(ps[1].id)}` : ''}</h1>
     ${ng ? `<p class="lede">Next game ${esc(dateLong({ date: ng.date }))}${daysTo(ng.date) >= 0 ? ` — ${daysTo(ng.date) === 0 ? 'tonight' : daysTo(ng.date) === 1 ? 'tomorrow' : 'in ' + daysTo(ng.date) + ' days'}` : ''}. <a href="#tonight">See who's in form</a></p>` : ''}
     <div class="fig stacks" style="min-height:clamp(240px,34vw,340px)"><svg id="stacks" role="img" aria-label="Each player's bank shown as a stack of chips; one chip is £5"></svg></div>
     <p class="small">One chip = £5. Tap a stack for that player.</p>
@@ -190,7 +218,7 @@ function recapCard(n) {
   const max = Math.max(...n.entries.map(e => Math.abs(e.result)), 1);
   return `<div class="card" data-share="${esc(dateLong(n))}">${snapBtn()}<h3><a href="#night-${esc(n.id)}">Last night · ${esc(dateLong(n))}</a></h3>
     ${awardList(n.id)}
-    <table style="margin-top:12px"><tbody>${n.ranked.map(e => `<tr><td>${plink(e.p)}</td><td style="width:40%">${bar(e.result, max)}</td><td class="num ${cls(e.result)}">${money(e.result, 1)}</td></tr>`).join('')}</tbody></table>
+    <table style="margin-top:12px"><tbody>${n.ranked.map(e => `<tr><td>${who(e.p)}</td><td style="width:36%">${bar(e.result, max)}</td><td class="num">${mp(e.result)}</td></tr>`).join('')}</tbody></table>
     <p style="margin:12px 0 0"><a href="#night-${esc(n.id)}">Full recap</a></p></div>`;
 }
 function bar(v, max) {
@@ -327,13 +355,13 @@ function viewNight(id) {
   app.innerHTML = `
   <section class="band felt"><div class="wrap hero">
     <p class="kicker">${esc(dateLong(n))}</p>
-    <h1>${nm(top.p)} topped the night, ${money(top.result, 1)}</h1>
+    <h1>${av(top.p, 'xl')} ${nm(top.p)} topped the night, ${money(top.result, 1)}</h1>
     <p class="lede">${n.entries.length} players · ${money(n.stakeTotal)} on the table · ${busts ? busts + ' busted out' : 'nobody busted'}</p>
     <div class="row-btns">${prev ? `<a class="btn ghost" style="color:#fff;border-color:#ffffff55" href="#night-${esc(prev.id)}">← ${esc(dateShort(prev))}</a>` : ''}${next ? `<a class="btn ghost" style="color:#fff;border-color:#ffffff55" href="#night-${esc(next.id)}">${esc(dateShort(next))} →</a>` : ''}</div>
   </div></section>
   <section class="band"><div class="wrap grid2">
-    <div class="card" data-share="${esc(dateLong(n))}">${snapBtn()}<h2>Results</h2><div class="scroll"><table><thead><tr><th class="rk">#</th><th>Player</th><th class="num">In</th><th class="num">Chips</th><th class="hide-sm"></th><th class="num">Result</th><th class="num">Bank after</th></tr></thead><tbody>
-      ${n.ranked.map(e => `<tr><td class="rk">${e.rank}</td><td>${plink(e.p)}</td><td class="num">${money(e.stake)}</td><td class="num">${e.chips}</td><td class="hide-sm" style="width:22%">${bar(e.result, max)}</td><td class="num ${cls(e.result)}"><b>${money(e.result, 1)}</b></td><td class="num">${money(balAfter(e.p))}${e.out ? `<div class="small">cashed out ${money(e.out)}</div>` : ''}</td></tr>`).join('')}
+    <div class="card" data-share="${esc(dateLong(n))}">${snapBtn()}<h2>Results</h2><div class="scroll"><table><thead><tr><th class="rk">#</th><th>Player</th><th class="num hide-sm">In</th><th class="num">Chips</th><th class="hide-sm"></th><th class="num">Result</th><th class="num">Bank after</th></tr></thead><tbody>
+      ${n.ranked.map(e => `<tr><td class="rk">${medal(e.rank - 1)}</td><td>${plink(e.p)}</td><td class="num hide-sm">${money(e.stake)}</td><td class="num">${e.chips}</td><td class="hide-sm" style="width:22%">${bar(e.result, max)}</td><td class="num">${mp(e.result)}</td><td class="num">${money(balAfter(e.p))}${e.out ? `<div class="small">cashed out ${money(e.out)}</div>` : ''}</td></tr>`).join('')}
     </tbody></table></div>
     <p class="small">"In" is money brought forward from the bank plus any new buy-in. ${S.cpp} chips = £1.</p></div>
     <div style="display:grid;gap:24px">
@@ -361,7 +389,7 @@ function viewPlayers() {
   app.innerHTML = `<section class="band felt"><div class="wrap"><h1>The regulars</h1><p class="lede">Bank balance over every night they've been part of the game.</p></div></section>
   <section class="band"><div class="wrap grid3">${ps.map(p => `
     <a class="card" href="#player-${esc(p.id)}" style="text-decoration:none;display:grid;gap:6px">
-      <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><h3 style="margin:0">${esc(p.name)}</h3><b class="num" style="font-size:22px;font-stretch:75%">${money(p.balance)}</b></div>
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><h3 style="margin:0;display:flex;align-items:center;gap:10px">${av(p.id)}${esc(p.name)}</h3><b class="num" style="font-size:22px;font-stretch:75%">${money(p.balance)}</b></div>
       <div class="fig" style="min-height:56px"><svg class="spark" data-id="${esc(p.id)}" aria-hidden="true"></svg></div>
       <div style="display:flex;justify-content:space-between;gap:8px" class="small"><span>${p.games} nights · topped ${p.nightWins}</span>${pips(p)}</div>
     </a>`).join('')}</div></section>`;
@@ -378,12 +406,17 @@ function viewPlayer(id) {
   const others = ranked.filter(x => x.id !== id).map(o => ({ o, h: Stats.headToHead(S, id, o.id) })).filter(x => x.h.met).sort((a, b) => b.h.met - a.h.met);
   const stat = (v, l) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`;
   const st = p.streak.n >= 2 ? `${p.streak.n} ${p.streak.type === 'up' ? 'up' : 'down'} in a row` : '';
+  const pos = ranked.indexOf(p);
+  const badge = p.streak.n >= 2 ? `<span class="badge ${p.streak.type === 'up' ? 'hot' : 'cold'}">${p.streak.type === 'up' ? '🔥 On fire' : '🥶 Gone cold'} · ${esc(st)}</span>` : '';
   app.innerHTML = `
-  <section class="band felt"><div class="wrap hero">
-    <p class="kicker">${ranked.indexOf(p) + 1}${['st', 'nd', 'rd'][ranked.indexOf(p)] || 'th'} in the bank of ${ranked.length}${st ? ' · ' + esc(st) : ''}</p>
-    <h1>${esc(p.name)}: ${money(p.balance)} in the bank</h1>
+  <section class="band felt"><div class="wrap phero">
+    ${av(p.id, 'xxl')}
+    <div class="hero">
+    <p class="kicker">${pos < 3 ? medal(pos) + ' ' : ''}${pos + 1}${['st', 'nd', 'rd'][pos] || 'th'} in the bank of ${ranked.length}</p>
+    <h1>${esc(p.name)}: ${countTo(p.balance)} in the bank</h1>
+    ${badge}
     <p class="lede">${p.earnings >= 0 ? 'Up' : 'Down'} ${money(Math.abs(p.earnings))} at the table over ${p.games} nights. Put in ${money(p.cash)}, taken out ${money(p.out)}.</p>
-  </div></section>
+  </div></div></section>
   <section class="band"><div class="wrap" style="display:grid;gap:24px">
     <div data-share="${esc(p.name)}" class="snapwrap">${snapBtn()}<div class="stat-grid">
       ${stat(p.nightWins, 'nights topped')}${stat(pct(p.upRate), 'finished up')}${stat(p.busts, 'busted out')}
@@ -395,10 +428,10 @@ function viewPlayer(id) {
       <p class="small">Dots mark nights played: <span class="up">up</span> or <span class="down">down</span>. Flat stretches are nights sat out.</p></div>
     <div class="grid2">
       <div class="card" data-share="${esc(p.name)}" data-rows="10">${snapBtn()}<h2>Night by night</h2><div class="scroll"><table><thead><tr><th>Date</th><th class="num">Finish</th><th class="num">In</th><th class="num">Chips</th><th class="num">Result</th></tr></thead><tbody>
-        ${[...p.results].reverse().map(r => `<tr class="link" data-go="night-${esc(r.night)}"><td><a href="#night-${esc(r.night)}">${esc(dateShort(r))}</a></td><td class="num">${r.rank} of ${r.field}</td><td class="num">${money(r.stake)}</td><td class="num">${r.chips}</td><td class="num ${cls(r.result)}">${money(r.result, 1)}</td></tr>`).join('')}
+        ${[...p.results].reverse().map(r => `<tr class="link" data-go="night-${esc(r.night)}"><td><a href="#night-${esc(r.night)}">${esc(dateShort(r))}</a></td><td class="num">${r.rank} of ${r.field}</td><td class="num">${money(r.stake)}</td><td class="num">${r.chips}</td><td class="num">${mp(r.result)}</td></tr>`).join('')}
       </tbody></table></div></div>
       <div class="card" data-share="${esc(p.name)}">${snapBtn()}<h2>Head to head</h2><p class="small">Nights both played; who finished further up, and the total difference.</p><table><thead><tr><th>Against</th><th class="num">Met</th><th class="num">Record</th><th class="num">Net</th></tr></thead><tbody>
-        ${others.map(({ o, h }) => `<tr><td>${plink(o.id)}</td><td class="num">${h.met}</td><td class="num ${cls(h.aw - h.bw)}">${h.aw}–${h.bw}${h.tie ? '–' + h.tie : ''}</td><td class="num ${cls(h.net)}">${money(h.net, 1)}</td></tr>`).join('')}
+        ${others.map(({ o, h }) => `<tr><td>${who(o.id)}</td><td class="num">${h.met}</td><td class="num ${cls(h.aw - h.bw)}">${h.aw}–${h.bw}${h.tie ? '–' + h.tie : ''}</td><td class="num ${cls(h.net)}">${money(h.net, 1)}</td></tr>`).join('')}
       </tbody></table></div>
     </div>
   </div></section>`;
@@ -413,14 +446,39 @@ function viewPlayer(id) {
 
 function viewBoards() {
   const fmt = (f, v) => f === 'money' ? money(v, 1) : f === 'pct' ? pct(v) : v;
+  const bs = Stats.boards(S);
+  const show = b => v => b.fmt === 'money' ? mp(v) : `<b>${esc(fmt(b.fmt, v))}</b>`;
+  const short = t => t.replace(/ \(.*\)$/, '').replace('Form: last 5 nights', 'Form');
+  const board = (b, k) => {
+    const pod = podium(b.rows, show(b)), from = pod ? Math.min(3, b.rows.length) : 0;
+    const line = (r, i) => `<tr><td class="rk">${i + 1}</td><td>${who(r.p)}</td><td class="num">${show(b)(r.v)}</td></tr>`;
+    const rest = b.rows.slice(from), shown = rest.slice(0, 5), more = rest.slice(5);
+    return `<div class="card board" id="board-${k}" data-share="${esc(b.title)}">${snapBtn()}<h3>${esc(b.title)}</h3>
+      ${b.rows.length ? pod : '<p class="empty">Nobody qualifies yet</p>'}
+      ${shown.length ? `<table class="brest"><tbody>${shown.map((r, i) => line(r, i + from)).join('')}</tbody></table>` : ''}
+      ${more.length ? `<details><summary class="small">All ${b.rows.length}</summary><table class="brest"><tbody>${more.map((r, i) => line(r, i + from + 5)).join('')}</tbody></table></details>` : ''}
+    </div>`;
+  };
   app.innerHTML = `<section class="band felt"><div class="wrap"><h1>Leaderboards</h1>
+    <div class="btabs">${bs.map((b, k) => `<button type="button" class="btab" data-b="${k}"${k ? '' : ' aria-current="true"'}>${esc(short(b.title))}</button>`).join('')}</div>
     </div></section>
-  <section class="band"><div class="wrap grid3">${Stats.boards(S).map(b => `
-    <div class="card" data-share="Leaderboards · ${esc(todayLong())}">${snapBtn()}<h3>${esc(b.title)}</h3><table><tbody>
-      ${b.rows.slice(0, 5).map((r, i) => `<tr><td class="rk">${i + 1}</td><td>${plink(r.p)}</td><td class="num ${b.fmt === 'money' ? cls(r.v) : ''}"><b>${fmt(b.fmt, r.v)}</b></td></tr>`).join('')}
-    </tbody></table>
-    ${b.rows.length > 5 ? `<details><summary class="small" style="cursor:pointer;padding:8px 0">All ${b.rows.length}</summary><table><tbody>${b.rows.slice(5).map((r, i) => `<tr><td class="rk">${i + 6}</td><td>${plink(r.p)}</td><td class="num">${fmt(b.fmt, r.v)}</td></tr>`).join('')}</tbody></table></details>` : ''}
-    </div>`).join('')}</div></section>`;
+  <section class="band"><div class="wrap"><div class="boards" id="boards">${bs.map(board).join('')}</div>
+    <p class="small swipe">Swipe for more boards</p></div></section>`;
+  const wrap = $('#boards'), tabs = [...document.querySelectorAll('.btab')];
+  const mark = k => tabs.forEach((t, i) => { if (i === k) { t.setAttribute('aria-current', 'true'); t.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } else t.removeAttribute('aria-current'); });
+  document.querySelector('.btabs').onclick = e => {
+    const t = e.target.closest('.btab'); if (!t) return;
+    const k = +t.dataset.b; mark(k);
+    $('#board-' + k).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest', inline: 'start' });
+  };
+  wrap.onscroll = () => { // on a phone the boards slide sideways; keep the tab row in step
+    if (wrap.scrollWidth <= wrap.clientWidth) return;
+    clearTimeout(wrap.h); wrap.h = setTimeout(() => {
+      const cards = [...wrap.children], x = wrap.scrollLeft + 8;
+      let k = cards.findIndex(c => c.offsetLeft - wrap.offsetLeft + c.offsetWidth / 2 > x); if (k < 0) k = cards.length - 1;
+      mark(k);
+    }, 80);
+  };
 }
 
 /* ---------- entering results (organiser only) ---------- */
@@ -688,7 +746,12 @@ function render() {
   else if (h === 'admin') viewAdmin();
   else if (h.startsWith('enter-')) viewEnter(h.slice(6));
   else notFound();
+  // animate only when a page is opened, not when the data quietly refreshes underneath it
+  const fresh = h !== shownView; shownView = h;
+  document.body.classList.toggle('fresh', fresh);
+  if (fresh) countUp();
 }
+let shownView = null;
 let lastHash = location.hash;
 addEventListener('hashchange', () => {
   const changed = location.hash !== lastHash; lastHash = location.hash;
