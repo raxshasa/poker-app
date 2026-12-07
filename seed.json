@@ -550,7 +550,7 @@
      "from": 20.0,
      "cash": 0.0,
      "out": 0.0,
-     "chips": 3045
+     "chips": 4005
     },
     {
      "p": "chris",
@@ -602,8 +602,7 @@
      "chips": 1620
     }
    ],
-   "unclaimed": 9.6,
-   "note": "\u00a3110.00 went in but only \u00a3100.40 of chips were counted at the end. The \u00a39.60 gap is held in the kitty, unclaimed, rather than guessed onto anyone."
+   "note": "Only \u00a3100.40 of chips were counted at the end; the missing \u00a39.60 was given to Olly P as if won on the night."
   },
   {
    "id": "2024-05-22",

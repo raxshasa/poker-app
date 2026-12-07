@@ -44,7 +44,7 @@ Without the PIN the app is read-only. "Who's coming" on the Next game page is re
 
 ## Corrections made on import
 - 24 Jan 2024: Baker's result fixed from −£5.90 to +£4.10 (the sheet had his starting value as £20).
-- 17 Apr 2024: £9.60 of chips were never counted; recorded as unclaimed rather than taken from anyone.
+- 17 Apr 2024: £9.60 of chips were never counted. They were first held as unclaimed, then given to Olly P as if won on the night (his chips 3,045 → 4,005), which makes him top of that night.
 - The 11 rows entered before 26 May 2023 are split into two undated nights. Steve F's and Ben's −£10 rows could be either way round.
 
 ## Hosting on Vercel
