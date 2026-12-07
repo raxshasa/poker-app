@@ -72,11 +72,22 @@
 
   /* Vercel (or any host with /api/data): everyone reads; writes need the organiser PIN. */
   async function apiStore() {
-    let r;
-    try { r = await fetch('/api/data', { cache: 'no-store' }); } catch (e) { return null; }
-    if (!(r.headers.get('content-type') || '').includes('json')) return null; // no API here: fall back to local
-    const first = await r.json();
-    if (!r.ok) throw new Error(first.error || 'The results could not be loaded');
+    const SAVED = 'poker-last-copy';
+    const remember = st => { try { localStorage.setItem(SAVED, JSON.stringify({ at: new Date().toISOString(), st })); } catch (e) {} };
+    let r, first, offlineAt = null;
+    try { r = await fetch('/api/data', { cache: 'no-store' }); }
+    catch (e) {
+      // no signal: show the last results this device saw, read-only
+      let saved = null; try { saved = JSON.parse(localStorage.getItem(SAVED)); } catch (er) {}
+      if (!saved) throw new Error("You're offline and this device hasn't loaded the results before.");
+      first = saved.st; offlineAt = saved.at;
+    }
+    if (!offlineAt) {
+      if (!(r.headers.get('content-type') || '').includes('json')) return null; // no API here: fall back to local
+      first = await r.json();
+      if (!r.ok) throw new Error(first.error || 'The results could not be loaded');
+      remember(first);
+    }
     const PIN = 'poker-admin-pin';
     const EMPTY = { settings: { chipsPerPound: 100, currency: '£', nextGame: null }, players: [], nights: [] };
     let state = first, pin = null;
@@ -96,6 +107,8 @@
         const res = await fetch('/api/data', { cache: 'no-store' });
         if (!res.ok) return;
         const next = await res.json();
+        remember(next);
+        if (api.offlineAt) { api.offlineAt = null; if (api.onOnline) api.onOnline(); }
         if (next.rev !== state.rev) { state = next; emit(); }
       } catch (e) {}
     };
@@ -108,11 +121,11 @@
       if (res.status === 409) { await refresh(); throw new Error('Someone saved changes elsewhere. The page has reloaded them; check and try again.'); }
       if (res.status === 401) { api.lock(); throw new Error('PIN no longer accepted. Unlock again.'); }
       if (!res.ok) throw new Error(j.error || 'Save failed');
-      state = { rev: j.rev, data }; emit();
+      state = { rev: j.rev, data }; remember(state); emit();
     };
     const mutate = fn => { const d = clone(current()); fn(d); return put(d); };
     const api = {
-      mode: 'api', canEdit: false,
+      mode: 'api', canEdit: false, offlineAt,
       subscribe: fn => { subs.push(fn); fn(current()); },
       unlock: async p => { await check(p); pin = p; try { localStorage.setItem(PIN, p); } catch (e) {} api.canEdit = true; },
       lock: () => { pin = null; try { localStorage.removeItem(PIN); } catch (e) {} api.canEdit = false; },
@@ -122,7 +135,8 @@
       saveSettings: s => mutate(d => { d.settings = clone(s); }),
       replaceAll: d => put(clone(d))
     };
-    if (pin) { try { await check(pin); api.canEdit = true; } catch (e) { api.lock(); } }
+    if (pin && !offlineAt) { try { await check(pin); api.canEdit = true; } catch (e) { api.lock(); } }
+    addEventListener('online', refresh);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
     setInterval(() => { if (document.visibilityState === 'visible') refresh(); }, 60000);
     return api;

@@ -547,9 +547,10 @@ app.addEventListener('click', e => {
 });
 
 function applyEdit() {
-  canEdit = store.canEdit;
+  canEdit = store.canEdit && !store.offlineAt;
   $('#nav-enter').hidden = !canEdit;
-  $('#foot-note').textContent = store.mode === 'local' ? 'Local copy: changes are saved in this browser only.' : canEdit ? 'Editing unlocked on this device.' : 'View only. Results are entered by the organiser.';
+  $('#foot-note').textContent = store.offlineAt ? `Offline: showing results as of ${new Date(store.offlineAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.`
+    : store.mode === 'local' ? 'Local copy: changes are saved in this browser only.' : canEdit ? 'Editing unlocked on this device.' : 'View only. Results are entered by the organiser.';
   const lb = $('#lock-btn');
   lb.hidden = !store.unlock;
   lb.textContent = canEdit ? 'Lock editing' : 'Organiser login';
@@ -576,6 +577,8 @@ async function boot() {
   if (!store) { clearTimeout(timer); app.innerHTML = '<section class="band felt"><div class="wrap"><h1>Sign in to see the bank</h1><p class="lede">The results are stored with this page and need you to be signed in to Claude to read them.</p></div></section>'; return; }
   applyEdit();
   setupLock();
+  store.onOnline = () => { applyEdit(); toast('Back online'); };
+  if (store.offlineAt) toast("You're offline: showing the last results this phone saw");
   if (store.onError) store.onError(() => toast('Lost connection to the results; showing what loaded.'));
   store.subscribe(d => {
     clearTimeout(timer);
@@ -596,4 +599,20 @@ async function boot() {
   $('#dl-json').onclick = e => doDl(`poker-backup-${stamp}.json`, JSON.stringify(DATA, null, 1), e.currentTarget);
 }
 boot();
+
+/* ---------- install as an app ---------- */
+if ('serviceWorker' in navigator && !window.claude && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+let installEvt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('#install-btn').hidden = false; });
+addEventListener('appinstalled', () => { $('#install-btn').hidden = true; toast('Installed. Find The Bank on your home screen.'); });
+$('#install-btn').onclick = async () => {
+  if (!installEvt) return;
+  installEvt.prompt();
+  await installEvt.userChoice.catch(() => {});
+  installEvt = null; $('#install-btn').hidden = true;
+};
+if (!standalone && !window.claude && /iphone|ipad|ipod/i.test(navigator.userAgent)) $('#ios-hint').hidden = false;
 }

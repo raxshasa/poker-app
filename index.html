@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a4a2f">
+<meta name="description" content="Our poker night bank: standings, recaps, form and results.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="The Bank">
 <title>The Bank</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
@@ -27,7 +36,9 @@
     <button class="btn ghost" id="dl-csv" type="button">Download results (CSV)</button>
     <button class="btn ghost" id="dl-json" type="button">Download backup (JSON)</button>
     <button class="btn ghost" id="lock-btn" type="button" hidden>Organiser</button>
+    <button class="btn" id="install-btn" type="button" hidden>Install the app</button>
   </div>
+  <p class="small" id="ios-hint" hidden>To put The Bank on your home screen: tap the Share button in Safari, then <b>Add to Home Screen</b>.</p>
   <p class="small" id="foot-note"></p>
 </footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

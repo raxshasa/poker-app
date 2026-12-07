@@ -7,6 +7,7 @@ A static web app for a running poker bankroll. No build step.
 - `stats.js`: every calculation, as pure functions (works in Node: `node -e "const S=require('./stats.js');console.log(S.compute(require('./seed.json')).bank)"`)
 - `store.js`: storage adapters (Claude artifact database, the Vercel API, or the browser's localStorage)
 - `api/data.js`: the Vercel serverless function that reads and saves the data in Upstash Redis
+- `manifest.webmanifest`, `sw.js`, `icons/`, `favicon.svg`: installing as an app (home-screen icon, opens full screen, works offline with the last results it loaded)
 - `seed.json`: the history imported from the "Poker Stats Reboot" Google Sheet, with game-night dates worked out from the sheet's edit history.
 
 ## The model
