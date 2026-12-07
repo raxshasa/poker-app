@@ -92,8 +92,27 @@ function drawLine(svg, pts, opts = {}) {
     const step = Math.max(5, Math.ceil((hi - lo) / 4 / 5) * 5);
     for (let v = Math.ceil(lo / step) * step; v <= hi; v += step)
       s += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pad.l - 6}" y="${Y(v) + 4}" text-anchor="end">£${v}</text>`;
-    let yr = '';
-    pts.forEach((p, i) => { const y = p.label && p.label.slice(0, 4); if (y && y !== yr && W >= 360) { yr = y; s += `<text x="${X(i)}" y="${H - 6}" text-anchor="middle">${esc(y)}</text>`; } });
+    // x axis: a label at the first night of each half-year ("Jan 24", "Jul 24"), or each year on a narrow screen; thinned out where they would crowd
+    const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const ticks = by => {
+      const out = []; let last = '';
+      pts.forEach((p, i) => {
+        if (!p.label) return;
+        const y = +p.label.slice(0, 4), m = +p.label.slice(5, 7), half = m <= 6 ? 0 : 1;
+        const key = by === 'half' ? y + '-' + half : String(y);
+        if (key !== last) { last = key; out.push({ i, t: by === 'half' ? MON[out.length ? half * 6 : m - 1] + ' ' + String(y).slice(2) : String(y) }); }
+      });
+      return out;
+    };
+    // skip a label that would sit too close to the one before it (a half-year with only a night or two in it)
+    const thin = (list, min) => { let px = -1e9; return list.filter(t => X(t.i) - px >= min && (px = X(t.i), true)); };
+    const half = ticks('half');
+    let tk = thin(half, 54);
+    if (half.length - tk.length > 1) { const yr = thin(ticks('year'), 40); if (yr.length >= 2) tk = yr; }
+    for (const t of tk) {
+      const x = Math.min(W - pad.r - 18, Math.max(pad.l + 18, X(t.i)));
+      s += `<line x1="${X(t.i)}" x2="${X(t.i)}" y1="${H - pad.b}" y2="${H - pad.b + 5}" stroke="var(--mute)"/><text x="${x}" y="${H - 6}" text-anchor="middle">${esc(t.t)}</text>`;
+    }
   } else s += `<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)"/>`;
   s += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--mute)" stroke-dasharray="3 4"/>`;
   const d = pts.map((p, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p.y).toFixed(1)).join('');
@@ -129,7 +148,7 @@ function viewTable() {
     <p class="small">One chip = £5. Tap a stack for that player.</p>
   </div></section>
   <section class="band"><div class="wrap grid2">
-    <div class="card"><h2>Standings</h2>
+    <div class="card" data-share="Standings · ${esc(todayLong())}">${snapBtn()}<h2>Standings</h2>
       <table><thead><tr><th class="rk">#</th><th>Player</th><th class="num">Bank</th><th class="num">Last night</th><th class="hide-sm">Last 5</th><th class="num hide-sm">Nights</th></tr></thead><tbody>${rows}</tbody></table>
     </div>
     <div style="display:grid;gap:24px">
@@ -157,7 +176,7 @@ function recordsCard() {
     } else if (r.night) who += ` <a class="small" href="#night-${esc(r.night)}">${esc(dateShort(nightOf(r.night)))}</a>`;
     return `<tr><td class="small">${esc(r.k)}</td><td>${who}</td><td class="num"><b>${val(r)}</b></td></tr>`;
   }).join('');
-  return `<div class="card"><h3>Records</h3><table class="recs"><tbody>${rows}</tbody></table>
+  return `<div class="card" data-share="All-time records">${snapBtn()}<h3>Records</h3><table class="recs"><tbody>${rows}</tbody></table>
     <p class="small" style="margin:10px 0 0">Break one and it's flagged in that night's awards.</p></div>`;
 }
 
@@ -169,7 +188,7 @@ function awardList(id) {
 }
 function recapCard(n) {
   const max = Math.max(...n.entries.map(e => Math.abs(e.result)), 1);
-  return `<div class="card"><h3><a href="#night-${esc(n.id)}">Last night · ${esc(dateLong(n))}</a></h3>
+  return `<div class="card" data-share="${esc(dateLong(n))}">${snapBtn()}<h3><a href="#night-${esc(n.id)}">Last night · ${esc(dateLong(n))}</a></h3>
     ${awardList(n.id)}
     <table style="margin-top:12px"><tbody>${n.ranked.map(e => `<tr><td>${plink(e.p)}</td><td style="width:40%">${bar(e.result, max)}</td><td class="num ${cls(e.result)}">${money(e.result, 1)}</td></tr>`).join('')}</tbody></table>
     <p style="margin:12px 0 0"><a href="#night-${esc(n.id)}">Full recap</a></p></div>`;
@@ -188,7 +207,7 @@ function viewTonight() {
   const tape = sel.map(id => S.players[id]).sort((a, b) => b.balance - a.balance);
   let matrix = '';
   if (sel.length >= 2) {
-    matrix = `<div class="card"><h3>Head to head</h3><p class="small">Row player's record against column player on nights they both played (who finished further up).</p><div class="scroll"><table><thead><tr><th></th>${tape.map(p => `<th class="num">${esc(p.name)}</th>`).join('')}</tr></thead><tbody>` +
+    matrix = `<div class="card" data-share="Next game · ${ng ? esc(dateLong({ date: ng.date })) : ''}">${snapBtn()}<h3>Head to head</h3><p class="small">Row player's record against column player on nights they both played (who finished further up).</p><div class="scroll"><table><thead><tr><th></th>${tape.map(p => `<th class="num">${esc(p.name)}</th>`).join('')}</tr></thead><tbody>` +
       tape.map(a => `<tr><th>${esc(a.name)}</th>${tape.map(b => {
         if (a === b) return '<td class="num small">–</td>';
         const h = Stats.headToHead(S, a.id, b.id);
@@ -215,7 +234,7 @@ function viewTonight() {
     <div class="grid2">
       <div style="display:grid;gap:12px"><h2>Talking points</h2>${stories.length ? `<ul class="stories">${stories.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '<p class="small">Nothing spicy. Yet.</p>'}
         <div class="row-btns"><button class="btn" id="copy-preview" type="button">Copy preview for the group chat</button></div></div>
-      <div class="card"><h3>Tale of the tape</h3><table><thead><tr><th>Player</th><th class="num">Bank</th><th class="hide-sm">Last 5</th><th class="num">Topped</th><th class="num">Up rate</th></tr></thead><tbody>
+      <div class="card" data-share="Next game · ${ng ? esc(dateLong({ date: ng.date })) : ''}">${snapBtn()}<h3>Tale of the tape</h3><table><thead><tr><th>Player</th><th class="num">Bank</th><th class="hide-sm">Last 5</th><th class="num">Topped</th><th class="num">Up rate</th></tr></thead><tbody>
         ${tape.map(p => `<tr><td>${plink(p.id)}</td><td class="num">${money(p.balance)}</td><td class="hide-sm">${pips(p)}</td><td class="num">${p.nightWins}</td><td class="num">${pct(p.upRate)}</td></tr>`).join('')}
       </tbody></table></div>
     </div>${matrix}`}
@@ -313,12 +332,12 @@ function viewNight(id) {
     <div class="row-btns">${prev ? `<a class="btn ghost" style="color:#fff;border-color:#ffffff55" href="#night-${esc(prev.id)}">← ${esc(dateShort(prev))}</a>` : ''}${next ? `<a class="btn ghost" style="color:#fff;border-color:#ffffff55" href="#night-${esc(next.id)}">${esc(dateShort(next))} →</a>` : ''}</div>
   </div></section>
   <section class="band"><div class="wrap grid2">
-    <div class="card"><h2>Results</h2><div class="scroll"><table><thead><tr><th class="rk">#</th><th>Player</th><th class="num">In</th><th class="num">Chips</th><th class="hide-sm"></th><th class="num">Result</th><th class="num">Bank after</th></tr></thead><tbody>
+    <div class="card" data-share="${esc(dateLong(n))}">${snapBtn()}<h2>Results</h2><div class="scroll"><table><thead><tr><th class="rk">#</th><th>Player</th><th class="num">In</th><th class="num">Chips</th><th class="hide-sm"></th><th class="num">Result</th><th class="num">Bank after</th></tr></thead><tbody>
       ${n.ranked.map(e => `<tr><td class="rk">${e.rank}</td><td>${plink(e.p)}</td><td class="num">${money(e.stake)}</td><td class="num">${e.chips}</td><td class="hide-sm" style="width:22%">${bar(e.result, max)}</td><td class="num ${cls(e.result)}"><b>${money(e.result, 1)}</b></td><td class="num">${money(balAfter(e.p))}${e.out ? `<div class="small">cashed out ${money(e.out)}</div>` : ''}</td></tr>`).join('')}
     </tbody></table></div>
     <p class="small">"In" is money brought forward from the bank plus any new buy-in. ${S.cpp} chips = £1.</p></div>
     <div style="display:grid;gap:24px">
-      <div class="card"><h3>Awards</h3>${awardList(n.id)}
+      <div class="card" data-share="${esc(dateLong(n))}">${snapBtn()}<h3>Awards</h3>${awardList(n.id)}
         <div class="row-btns" style="margin-top:14px"><button class="btn" id="copy-recap" type="button">Copy recap for the group chat</button></div></div>
       <div class="card"><h3>Chip count</h3>
         <p class="check ${ok ? 'ok' : 'bad'}">${money(n.stakeTotal)} in, ${money(n.valueTotal)} of chips counted${n.unclaimed ? `; ${money(n.unclaimed)} held as unclaimed` : ''}. ${ok ? 'Balanced.' : 'Out by ' + money(n.gap + n.unclaimed) + '.'}</p>
@@ -366,19 +385,19 @@ function viewPlayer(id) {
     <p class="lede">${p.earnings >= 0 ? 'Up' : 'Down'} ${money(Math.abs(p.earnings))} at the table over ${p.games} nights. Put in ${money(p.cash)}, taken out ${money(p.out)}.</p>
   </div></section>
   <section class="band"><div class="wrap" style="display:grid;gap:24px">
-    <div class="stat-grid">
+    <div data-share="${esc(p.name)}" class="snapwrap">${snapBtn()}<div class="stat-grid">
       ${stat(p.nightWins, 'nights topped')}${stat(pct(p.upRate), 'finished up')}${stat(p.busts, 'busted out')}
       ${stat(`<span class="up">${money(p.bestWin && p.bestWin.v, 1)}</span>`, 'biggest win')}${stat(`<span class="down">${money(p.worstLoss && p.worstLoss.v)}</span>`, 'worst night')}
       ${stat(p.bestChips, 'biggest chip finish')}${stat(`<span class="${cls(p.avg)}">${money(p.avg, 1)}</span>`, 'average night')}
       ${stat(p.form5 === null ? '–' : `<span class="${cls(p.form5)}">${money(p.form5, 1)}</span>`, 'form, last 5 (avg)')}${stat(p.longestUp, 'longest up streak')}
-    </div>
-    <div class="card"><h2>Bank over time</h2><div class="fig chart"><svg id="bal-chart" role="img" aria-label="${esc(p.name)}'s bank balance after each night"></svg></div>
+    </div></div>
+    <div class="card" data-share="${esc(p.name)}">${snapBtn()}<h2>Bank over time</h2><div class="fig chart"><svg id="bal-chart" role="img" aria-label="${esc(p.name)}'s bank balance after each night"></svg></div>
       <p class="small">Dots mark nights played: <span class="up">up</span> or <span class="down">down</span>. Flat stretches are nights sat out.</p></div>
     <div class="grid2">
-      <div class="card"><h2>Night by night</h2><div class="scroll"><table><thead><tr><th>Date</th><th class="num">Finish</th><th class="num">In</th><th class="num">Chips</th><th class="num">Result</th></tr></thead><tbody>
+      <div class="card" data-share="${esc(p.name)}" data-rows="10">${snapBtn()}<h2>Night by night</h2><div class="scroll"><table><thead><tr><th>Date</th><th class="num">Finish</th><th class="num">In</th><th class="num">Chips</th><th class="num">Result</th></tr></thead><tbody>
         ${[...p.results].reverse().map(r => `<tr class="link" data-go="night-${esc(r.night)}"><td><a href="#night-${esc(r.night)}">${esc(dateShort(r))}</a></td><td class="num">${r.rank} of ${r.field}</td><td class="num">${money(r.stake)}</td><td class="num">${r.chips}</td><td class="num ${cls(r.result)}">${money(r.result, 1)}</td></tr>`).join('')}
       </tbody></table></div></div>
-      <div class="card"><h2>Head to head</h2><p class="small">Nights both played; who finished further up, and the total difference.</p><table><thead><tr><th>Against</th><th class="num">Met</th><th class="num">Record</th><th class="num">Net</th></tr></thead><tbody>
+      <div class="card" data-share="${esc(p.name)}">${snapBtn()}<h2>Head to head</h2><p class="small">Nights both played; who finished further up, and the total difference.</p><table><thead><tr><th>Against</th><th class="num">Met</th><th class="num">Record</th><th class="num">Net</th></tr></thead><tbody>
         ${others.map(({ o, h }) => `<tr><td>${plink(o.id)}</td><td class="num">${h.met}</td><td class="num ${cls(h.aw - h.bw)}">${h.aw}–${h.bw}${h.tie ? '–' + h.tie : ''}</td><td class="num ${cls(h.net)}">${money(h.net, 1)}</td></tr>`).join('')}
       </tbody></table></div>
     </div>
@@ -395,9 +414,9 @@ function viewPlayer(id) {
 function viewBoards() {
   const fmt = (f, v) => f === 'money' ? money(v, 1) : f === 'pct' ? pct(v) : v;
   app.innerHTML = `<section class="band felt"><div class="wrap"><h1>Leaderboards</h1>
-    <p class="lede">Rate boards need ${Stats.MIN_RATE_GAMES} or more nights, so one lucky debut doesn't top the table. "Finished up" counts breaking even.</p></div></section>
+    </div></section>
   <section class="band"><div class="wrap grid3">${Stats.boards(S).map(b => `
-    <div class="card"><h3>${esc(b.title)}</h3><table><tbody>
+    <div class="card" data-share="Leaderboards · ${esc(todayLong())}">${snapBtn()}<h3>${esc(b.title)}</h3><table><tbody>
       ${b.rows.slice(0, 5).map((r, i) => `<tr><td class="rk">${i + 1}</td><td>${plink(r.p)}</td><td class="num ${b.fmt === 'money' ? cls(r.v) : ''}"><b>${fmt(b.fmt, r.v)}</b></td></tr>`).join('')}
     </tbody></table>
     ${b.rows.length > 5 ? `<details><summary class="small" style="cursor:pointer;padding:8px 0">All ${b.rows.length}</summary><table><tbody>${b.rows.slice(5).map((r, i) => `<tr><td class="rk">${i + 6}</td><td>${plink(r.p)}</td><td class="num">${fmt(b.fmt, r.v)}</td></tr>`).join('')}</tbody></table></details>` : ''}
@@ -585,6 +604,70 @@ function emptyState() {
 }
 function notFound() { app.innerHTML = `<section class="band"><div class="wrap"><h1>Nothing here</h1><p><a href="#table">Back to the table</a></p></div></section>`; }
 
+/* ---------- copy a section as an image ---------- */
+const todayLong = () => new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const snapBtn = () => `<button class="snap" type="button" data-snap aria-label="Copy as image" title="Copy as image"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>`;
+let h2i = null, fontCSS = null;
+const loadH2I = () => h2i || (h2i = new Promise((res, rej) => {
+  const s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js';
+  s.onload = () => window.htmlToImage ? res(window.htmlToImage) : rej(new Error('Image tool missing'));
+  s.onerror = () => { h2i = null; rej(new Error("Couldn't load the image tool. Check your connection.")); };
+  document.head.appendChild(s);
+}));
+async function snapBlob(card) {
+  const lib = await loadH2I();
+  // a frame around a copy of the card: brand bar on top, date underneath
+  const frame = document.createElement('div');
+  frame.className = 'snapframe';
+  frame.style.width = (card.offsetWidth + 32) + 'px';
+  frame.innerHTML = `<div class="snaphead"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#d3242f"/><circle cx="16" cy="16" r="10" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 3.85"/><circle cx="16" cy="16" r="6.5" fill="#fff"/></svg><b>The Bank</b><span></span></div>`;
+  frame.querySelector('.snaphead span').textContent = card.dataset.share || '';
+  const clone = card.cloneNode(true);
+  clone.querySelectorAll('[data-snap], details').forEach(x => x.remove());
+  clone.style.width = card.offsetWidth + 'px';
+  const max = +card.dataset.rows;
+  if (max) {
+    const rows = [...clone.querySelectorAll('tbody tr')];
+    if (rows.length > max) { rows.slice(max).forEach(r => r.remove()); clone.insertAdjacentHTML('beforeend', `<p class="small" style="margin:8px 0 0">Last ${max} of ${rows.length} nights</p>`); }
+    clone.querySelectorAll('.scroll').forEach(x => { x.style.overflow = 'visible'; });
+  }
+  frame.appendChild(clone);
+  frame.insertAdjacentHTML('beforeend', `<p class="snapfoot">${esc(todayLong())}</p>`);
+  document.body.appendChild(frame);
+  try {
+    const opts = { pixelRatio: 2, backgroundColor: getComputedStyle(document.body).backgroundColor, style: { position: 'static', left: '0', top: '0' } }; // the frame sits off-screen; draw it as if it didn't
+    if (fontCSS === null) { try { fontCSS = await lib.getFontEmbedCSS(frame); } catch (e) { fontCSS = ''; } }
+    if (fontCSS) opts.fontEmbedCSS = fontCSS; else opts.skipFonts = true;
+    if (/^((?!chrome|android).)*safari/i.test(navigator.userAgent)) await lib.toBlob(frame, opts); // Safari draws a blank first pass
+    const blob = await lib.toBlob(frame, opts);
+    if (!blob) throw new Error('Image came out empty');
+    return blob;
+  } finally { frame.remove(); }
+}
+async function snap(btn) {
+  const card = btn.closest('[data-share]');
+  btn.disabled = true; btn.classList.add('busy');
+  const blobP = snapBlob(card);
+  const done = () => { btn.disabled = false; btn.classList.remove('busy'); };
+  try {
+    // the clipboard write has to start inside the tap, so it is given the image while it's still being made
+    if (navigator.clipboard && window.ClipboardItem) {
+      try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobP })]); toast('Image copied. Paste it in the chat.'); return; }
+      catch (e) { /* this browser won't put images on the clipboard: share or save instead */ }
+    }
+    const blob = await blobP;
+    const file = new File([blob], 'the-bank.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); } catch (e) { if (e.name !== 'AbortError') toast("Couldn't share the image"); }
+      return;
+    }
+    if (dl) { await dl('the-bank.png', blob); return; }
+    toast("This browser can't copy images");
+  } catch (e) { toast(e.message || "Couldn't make the image"); }
+  finally { done(); }
+}
+
 /* ---------- routing ---------- */
 function render() {
   if (!S) return;
@@ -612,6 +695,8 @@ addEventListener('hashchange', () => {
   render(); if (changed) scrollTo(0, 0);
 });
 app.addEventListener('click', e => {
+  const sb = e.target.closest('[data-snap]');
+  if (sb) { snap(sb); return; }
   const tr = e.target.closest('tr[data-go]');
   if (tr && !e.target.closest('a,button,input')) location.hash = tr.dataset.go;
 });

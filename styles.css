@@ -108,6 +108,22 @@ tbody tr.link{cursor:pointer}tbody tr.link:hover{background:color-mix(in srgb,va
 .chev{width:14px;height:14px;fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:380px){.nc{gap:10px}.nb{width:48px}}
 
+/* copy as image */
+[data-share]{position:relative}
+[data-share]>h2,[data-share]>h3{padding-right:44px}
+.snap{position:absolute;top:10px;right:10px;z-index:2;width:40px;height:40px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--mute);display:grid;place-items:center;cursor:pointer}
+.snap:hover{color:var(--ink)}
+.snap svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.snap.busy svg{animation:snapspin 1s linear infinite}
+@keyframes snapspin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.snap.busy svg{animation:none;opacity:.4}}
+.snapwrap .snap{top:6px;right:6px}
+.snapframe{position:fixed;left:-10000px;top:0;padding:16px;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif}
+.snaphead{display:flex;align-items:center;gap:8px;background:var(--felt2);color:var(--felt-ink);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:15px}
+.snaphead svg{width:22px;height:22px}.snaphead b{font-stretch:70%;font-weight:900;font-size:18px}
+.snaphead span{margin-left:auto;font-weight:600;opacity:.9;text-align:right}
+.snapfoot{margin:10px 2px 0;font-size:12px;color:var(--mute)}
+
 /* awards */
 .awards{display:grid;gap:8px;margin:0;padding:0;list-style:none}
 .awards li{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:baseline}
