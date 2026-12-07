@@ -1,0 +1,1382 @@
+{
+ "version": 1,
+ "settings": {
+  "chipsPerPound": 100,
+  "currency": "\u00a3",
+  "nextGame": null
+ },
+ "players": [
+  {
+   "id": "chris",
+   "name": "Chris"
+  },
+  {
+   "id": "mitch",
+   "name": "Mitch"
+  },
+  {
+   "id": "dawes",
+   "name": "Dawes"
+  },
+  {
+   "id": "baker",
+   "name": "Baker"
+  },
+  {
+   "id": "ben",
+   "name": "Ben"
+  },
+  {
+   "id": "olly",
+   "name": "Olly"
+  },
+  {
+   "id": "dave",
+   "name": "Dave"
+  },
+  {
+   "id": "steve-f",
+   "name": "Steve F"
+  },
+  {
+   "id": "steve-p",
+   "name": "Steve P"
+  },
+  {
+   "id": "rob",
+   "name": "Rob"
+  },
+  {
+   "id": "olly-m",
+   "name": "Olly M"
+  },
+  {
+   "id": "kev",
+   "name": "Kev"
+  }
+ ],
+ "nights": [
+  {
+   "id": "early-1",
+   "date": "2023-05-24",
+   "undated": true,
+   "note": "Played before the sheet was set up (26 May 2023). Date unknown; Steve F and Ben could be swapped between the two early nights.",
+   "entries": [
+    {
+     "p": "chris",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 11.13,
+     "chips": 1113
+    },
+    {
+     "p": "olly",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 13.98,
+     "chips": 1398
+    },
+    {
+     "p": "steve-f",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "steve-p",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 12.14,
+     "chips": 1214
+    },
+    {
+     "p": "baker",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 12.75,
+     "chips": 1275
+    }
+   ]
+  },
+  {
+   "id": "early-2",
+   "date": "2023-05-25",
+   "undated": true,
+   "note": "Played before the sheet was set up (26 May 2023). Date unknown; Steve F and Ben could be swapped between the two early nights.",
+   "entries": [
+    {
+     "p": "chris",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 2560
+    },
+    {
+     "p": "olly",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "dawes",
+     "from": 0.0,
+     "cash": 20.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "mitch",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 2320
+    },
+    {
+     "p": "baker",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 2120
+    },
+    {
+     "p": "ben",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 0
+    }
+   ]
+  },
+  {
+   "id": "2023-06-21",
+   "date": "2023-06-21",
+   "entries": [
+    {
+     "p": "baker",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "ben",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 1085
+    },
+    {
+     "p": "steve-p",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 1380
+    },
+    {
+     "p": "chris",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 1255
+    },
+    {
+     "p": "dawes",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 3280
+    },
+    {
+     "p": "rob",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "olly",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 0
+    }
+   ]
+  },
+  {
+   "id": "2023-07-26",
+   "date": "2023-07-26",
+   "entries": [
+    {
+     "p": "chris",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "baker",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 1770
+    },
+    {
+     "p": "ben",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "olly",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 3230
+    },
+    {
+     "p": "rob",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 0
+    }
+   ]
+  },
+  {
+   "id": "2023-08-23",
+   "date": "2023-08-23",
+   "entries": [
+    {
+     "p": "chris",
+     "from": 20.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 4790
+    },
+    {
+     "p": "dawes",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 830
+    },
+    {
+     "p": "baker",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "olly",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 1260
+    },
+    {
+     "p": "dave",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "rob",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 120
+    }
+   ]
+  },
+  {
+   "id": "2023-09-27",
+   "date": "2023-09-27",
+   "entries": [
+    {
+     "p": "chris",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 1410
+    },
+    {
+     "p": "ben",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 1360
+    },
+    {
+     "p": "olly",
+     "from": 20.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 2020
+    },
+    {
+     "p": "rob",
+     "from": 0.0,
+     "cash": 20.0,
+     "out": 0.0,
+     "chips": 1210
+    }
+   ]
+  },
+  {
+   "id": "2023-12-20",
+   "date": "2023-12-20",
+   "entries": [
+    {
+     "p": "chris",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 1710
+    },
+    {
+     "p": "olly-m",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "dawes",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 510
+    },
+    {
+     "p": "olly",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 2780
+    },
+    {
+     "p": "rob",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 0
+    }
+   ]
+  },
+  {
+   "id": "2024-01-24",
+   "date": "2024-01-24",
+   "entries": [
+    {
+     "p": "olly",
+     "from": 20.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 3070
+    },
+    {
+     "p": "ben",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "dawes",
+     "from": 20.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "steve-p",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "steve-f",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 1400
+    },
+    {
+     "p": "baker",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 1410
+    },
+    {
+     "p": "chris",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 3120
+    }
+   ],
+   "note": "Baker's result corrected from -\u00a35.90 to +\u00a34.10: the sheet had his starting value as \u00a320 instead of \u00a310."
+  },
+  {
+   "id": "2024-02-21",
+   "date": "2024-02-21",
+   "entries": [
+    {
+     "p": "olly",
+     "from": 20.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "chris",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 1130
+    },
+    {
+     "p": "mitch",
+     "from": 20.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 1550
+    },
+    {
+     "p": "baker",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 1380
+    },
+    {
+     "p": "ben",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 3080
+    },
+    {
+     "p": "steve-p",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 1000
+    },
+    {
+     "p": "dave",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 860
+    }
+   ]
+  },
+  {
+   "id": "2024-03-20",
+   "date": "2024-03-20",
+   "entries": [
+    {
+     "p": "chris",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 1020
+    },
+    {
+     "p": "mitch",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "dawes",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "baker",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 2130
+    },
+    {
+     "p": "olly",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "steve-f",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 2540
+    },
+    {
+     "p": "steve-p",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 1110
+    },
+    {
+     "p": "dave",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 1200
+    }
+   ]
+  },
+  {
+   "id": "2024-04-17",
+   "date": "2024-04-17",
+   "entries": [
+    {
+     "p": "olly",
+     "from": 20.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 3045
+    },
+    {
+     "p": "chris",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "mitch",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "dawes",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 930
+    },
+    {
+     "p": "ben",
+     "from": 20.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 3175
+    },
+    {
+     "p": "rob",
+     "from": 0.0,
+     "cash": 20.0,
+     "out": 0.0,
+     "chips": 540
+    },
+    {
+     "p": "baker",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 730
+    },
+    {
+     "p": "steve-p",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 1620
+    }
+   ],
+   "unclaimed": 9.6,
+   "note": "\u00a3110.00 went in but only \u00a3100.40 of chips were counted at the end. The \u00a39.60 gap is held in the kitty, unclaimed, rather than guessed onto anyone."
+  },
+  {
+   "id": "2024-05-22",
+   "date": "2024-05-22",
+   "entries": [
+    {
+     "p": "chris",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "dawes",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 2210
+    },
+    {
+     "p": "baker",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 790
+    },
+    {
+     "p": "ben",
+     "from": 20.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 790
+    },
+    {
+     "p": "steve-p",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "olly",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 3210
+    }
+   ]
+  },
+  {
+   "id": "2024-07-24",
+   "date": "2024-07-24",
+   "entries": [
+    {
+     "p": "chris",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 1980
+    },
+    {
+     "p": "ben",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 500
+    },
+    {
+     "p": "steve-p",
+     "from": 10.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "olly",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 4520
+    },
+    {
+     "p": "dave",
+     "from": 20.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 0
+    }
+   ]
+  },
+  {
+   "id": "2024-08-21",
+   "date": "2024-08-21",
+   "entries": [
+    {
+     "p": "chris",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "olly-m",
+     "from": 0.0,
+     "cash": 20.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "ben",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 2930
+    },
+    {
+     "p": "olly",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 2070
+    }
+   ]
+  },
+  {
+   "id": "2024-09-18",
+   "date": "2024-09-18",
+   "entries": [
+    {
+     "p": "dawes",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 680
+    },
+    {
+     "p": "chris",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 1605
+    },
+    {
+     "p": "baker",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "olly-m",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 800
+    },
+    {
+     "p": "olly",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 1490
+    },
+    {
+     "p": "dave",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 1425
+    }
+   ]
+  },
+  {
+   "id": "2024-10-16",
+   "date": "2024-10-16",
+   "entries": [
+    {
+     "p": "olly-m",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "steve-p",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "baker",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 1260
+    },
+    {
+     "p": "chris",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 1960
+    },
+    {
+     "p": "olly",
+     "from": 20.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 2780
+    }
+   ]
+  },
+  {
+   "id": "2024-11-20",
+   "date": "2024-11-20",
+   "entries": [
+    {
+     "p": "olly",
+     "from": 20.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "chris",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 2230
+    },
+    {
+     "p": "dawes",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 940
+    },
+    {
+     "p": "baker",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "ben",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 2130
+    },
+    {
+     "p": "rob",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 1700
+    }
+   ]
+  },
+  {
+   "id": "2025-01-15",
+   "date": "2025-01-15",
+   "entries": [
+    {
+     "p": "steve-p",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 2170
+    },
+    {
+     "p": "olly",
+     "from": 20.0,
+     "cash": 0.0,
+     "out": 50.0,
+     "chips": 3040
+    },
+    {
+     "p": "baker",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "steve-f",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "ben",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "olly-m",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 1790
+    }
+   ]
+  },
+  {
+   "id": "2025-02-19",
+   "date": "2025-02-19",
+   "entries": [
+    {
+     "p": "baker",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "chris",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 40.0,
+     "chips": 2000
+    },
+    {
+     "p": "ben",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 1320
+    },
+    {
+     "p": "olly-m",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 680
+    }
+   ]
+  },
+  {
+   "id": "2025-05-21",
+   "date": "2025-05-21",
+   "entries": [
+    {
+     "p": "chris",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 530
+    },
+    {
+     "p": "mitch",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 2660
+    },
+    {
+     "p": "olly",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "dave",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 1810
+    },
+    {
+     "p": "olly-m",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 0
+    }
+   ]
+  },
+  {
+   "id": "2025-06-18",
+   "date": "2025-06-18",
+   "entries": [
+    {
+     "p": "chris",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "mitch",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "dawes",
+     "from": 20.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 480
+    },
+    {
+     "p": "baker",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 2380
+    },
+    {
+     "p": "olly",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 2300
+    },
+    {
+     "p": "steve-p",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 1840
+    }
+   ]
+  },
+  {
+   "id": "2025-09-17",
+   "date": "2025-09-17",
+   "entries": [
+    {
+     "p": "chris",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 1640
+    },
+    {
+     "p": "ben",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 1815
+    },
+    {
+     "p": "baker",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 915
+    },
+    {
+     "p": "olly",
+     "from": 20.0,
+     "cash": 0.0,
+     "out": 10.0,
+     "chips": 1630
+    },
+    {
+     "p": "rob",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 0
+    }
+   ]
+  },
+  {
+   "id": "2025-11-19",
+   "date": "2025-11-19",
+   "entries": [
+    {
+     "p": "chris",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 380
+    },
+    {
+     "p": "baker",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 1080
+    },
+    {
+     "p": "olly",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "olly-m",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 2540
+    }
+   ]
+  },
+  {
+   "id": "2025-12-17",
+   "date": "2025-12-17",
+   "entries": [
+    {
+     "p": "chris",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "mitch",
+     "from": 20.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 790
+    },
+    {
+     "p": "dawes",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "baker",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 1310
+    },
+    {
+     "p": "ben",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 3390
+    },
+    {
+     "p": "olly",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 2510
+    },
+    {
+     "p": "rob",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 0
+    }
+   ]
+  },
+  {
+   "id": "2026-02-25",
+   "date": "2026-02-25",
+   "entries": [
+    {
+     "p": "baker",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 1150
+    },
+    {
+     "p": "chris",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 1100
+    },
+    {
+     "p": "ben",
+     "from": 20.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 830
+    },
+    {
+     "p": "olly",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 2060
+    },
+    {
+     "p": "steve-p",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 860
+    }
+   ]
+  },
+  {
+   "id": "2026-04-15",
+   "date": "2026-04-15",
+   "entries": [
+    {
+     "p": "chris",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 2320
+    },
+    {
+     "p": "baker",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 990
+    },
+    {
+     "p": "ben",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 2580
+    },
+    {
+     "p": "olly",
+     "from": 30.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "steve-p",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 1110
+    }
+   ]
+  },
+  {
+   "id": "2026-05-13",
+   "date": "2026-05-13",
+   "entries": [
+    {
+     "p": "chris",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 1360
+    },
+    {
+     "p": "baker",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 1420
+    },
+    {
+     "p": "ben",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 2220
+    },
+    {
+     "p": "olly",
+     "from": 20.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 0
+    }
+   ]
+  },
+  {
+   "id": "2026-08-19",
+   "date": "2026-08-19",
+   "entries": [
+    {
+     "p": "chris",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 2000
+    },
+    {
+     "p": "baker",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 1700
+    },
+    {
+     "p": "ben",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 770
+    },
+    {
+     "p": "olly",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 0
+    },
+    {
+     "p": "steve-p",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 1530
+    },
+    {
+     "p": "olly-m",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 0
+    }
+   ]
+  },
+  {
+   "id": "2026-10-28",
+   "date": "2026-10-28",
+   "entries": [
+    {
+     "p": "baker",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 650
+    },
+    {
+     "p": "chris",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 2160
+    },
+    {
+     "p": "ben",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 650
+    },
+    {
+     "p": "steve-f",
+     "from": 10.0,
+     "cash": 0.0,
+     "out": 0.0,
+     "chips": 900
+    },
+    {
+     "p": "rob",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 10
+    },
+    {
+     "p": "kev",
+     "from": 0.0,
+     "cash": 10.0,
+     "out": 0.0,
+     "chips": 1630
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "poker-app",
+  "private": true,
+  "description": "The Bank: poker night bankroll tracker",
+  "engines": { "node": ">=18" }
+}

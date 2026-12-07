@@ -1,0 +1,599 @@
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const app = $('#app');
+let store = null, DATA = null, S = null, canEdit = false, dl = null;
+let draft = null;
+const TONIGHT_KEY = 'poker-tonight';
+let tonight = [];
+try { tonight = JSON.parse(localStorage.getItem(TONIGHT_KEY)) || []; } catch (e) {}
+
+/* ---------- formatting ---------- */
+const money = (v, sign) => {
+  if (v === null || v === undefined || Number.isNaN(v)) return '–';
+  const a = '£' + Math.abs(v).toFixed(2);
+  if (v < 0) return '−' + a;
+  return sign && v > 0 ? '+' + a : a;
+};
+const cls = v => v > 0 ? 'up' : v < 0 ? 'down' : '';
+const pct = v => v === null || v === undefined ? '–' : Math.round(v * 100) + '%';
+const parseD = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const dateLong = n => n.undated ? 'Before May 2023' : parseD(n.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+const dateShort = n => n.undated ? 'Early 2023' : parseD(n.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: '2-digit' });
+const nm = id => esc((S.players[id] || { name: id }).name);
+const plink = id => `<a class="pl" href="#player-${esc(id)}">${nm(id)}</a>`;
+const pips = (p, k = 5) => '<span class="pips" aria-label="Last ' + k + ' nights">' + p.results.slice(-k).map(r =>
+  `<i class="pip ${!r.chips ? 'b' : r.result >= 0 ? 'u' : 'd'}" title="${esc(dateShort(r))}: ${esc(money(r.result, 1))}${!r.chips ? ' (bust)' : ''}"></i>`).join('') + '</span>';
+const daysTo = s => Math.round((parseD(s) - new Date(new Date().toDateString())) / 864e5);
+
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2600);
+}
+function ask(text, yesLabel = 'Confirm') {
+  const d = $('#confirm'); $('#confirm-text').textContent = text; $('#confirm-yes').textContent = yesLabel;
+  return new Promise(res => {
+    d.onclose = () => res(d.returnValue === 'yes');
+    d.querySelector('form').onsubmit = e => { e.preventDefault(); d.close(e.submitter ? e.submitter.value : 'no'); };
+    d.returnValue = ''; d.showModal();
+  });
+}
+async function copy(text, btn) {
+  try { await navigator.clipboard.writeText(text); toast('Copied — paste it in the group chat'); }
+  catch (e) {
+    const ta = document.createElement('textarea'); ta.value = text; ta.rows = 8; ta.readOnly = true;
+    btn.insertAdjacentElement('afterend', ta); ta.select(); toast('Select the text and copy it');
+  }
+}
+
+/* ---------- charts (drawn at real pixel size) ---------- */
+let draws = [];
+const chartRO = new ResizeObserver(entries => { for (const en of entries) { const d = draws.find(x => x.el === en.target); if (d) d.fn(); } });
+function onDraw(el, fn) { if (!el) return; draws.push({ el, fn }); chartRO.observe(el); fn(); }
+
+const CHIPS = [['#d3242f', '#9e1820'], ['#f3efe4', '#c9c2ad'], ['#2456c7', '#183c8e'], ['#1c1f1d', '#000'], ['#e9b93a', '#b18620'], ['#7b3fb5', '#552a80']];
+function drawStacks(svg) {
+  const W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
+  let ps = Object.values(S.players).filter(p => p.games).sort((a, b) => b.balance - a.balance);
+  if (W < 520) ps = ps.slice(0, 7);
+  const n = ps.length, col = W / n, rx = Math.min(col * 0.36, 38), ry = rx * 0.32;
+  const unit = 5, maxB = Math.max(...ps.map(p => p.balance), unit);
+  const top = 44, bottom = H - 34;
+  const t = Math.min(11, (bottom - top - ry * 2) / (maxB / unit));
+  let out = '';
+  ps.forEach((p, i) => {
+    const cx = col * i + col / 2, chips = Math.max(0, p.balance / unit), [c, sh] = CHIPS[i % CHIPS.length];
+    let g = `<ellipse cx="${cx}" cy="${bottom + 3}" rx="${rx * 1.15}" ry="${ry * 1.1}" fill="rgba(0,0,0,.28)"/>`;
+    const full = Math.ceil(chips);
+    for (let k = 0; k < full; k++) {
+      const y = bottom - k * t, h = k === full - 1 && chips % 1 ? Math.max(2, t * (chips % 1)) : t;
+      g += `<rect x="${cx - rx}" y="${y - h}" width="${rx * 2}" height="${h}" fill="${sh}"/><ellipse cx="${cx}" cy="${y}" rx="${rx}" ry="${ry}" fill="${sh}"/>`;
+      g += `<path d="M${cx - rx} ${y - h} A${rx} ${ry} 0 0 0 ${cx + rx} ${y - h}" fill="none" stroke="rgba(255,255,255,.18)"/>`;
+    }
+    const ty = bottom - chips * t;
+    if (chips > 0) g += `<ellipse cx="${cx}" cy="${ty}" rx="${rx}" ry="${ry}" fill="${c}"/><ellipse cx="${cx}" cy="${ty}" rx="${rx * 0.72}" ry="${ry * 0.72}" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="${Math.max(1.5, rx / 9)}" stroke-dasharray="${rx / 4} ${rx / 5}"/><ellipse cx="${cx}" cy="${ty}" rx="${rx * 0.42}" ry="${ry * 0.42}" fill="rgba(255,255,255,.22)"/>`;
+    else g += `<ellipse cx="${cx}" cy="${bottom}" rx="${rx}" ry="${ry}" fill="none" stroke="rgba(255,255,255,.4)" stroke-dasharray="4 4"/>`;
+    g += `<text class="amt" x="${cx}" y="${ty - ry - 8}" text-anchor="middle">£${Math.round(p.balance)}</text>`;
+    g += `<text class="nm" x="${cx}" y="${H - 10}" text-anchor="middle">${esc(p.name)}</text>`;
+    out += `<a href="#player-${esc(p.id)}" aria-label="${esc(p.name)}: ${esc(money(p.balance))}">${g}</a>`;
+  });
+  svg.innerHTML = out;
+}
+
+function drawLine(svg, pts, opts = {}) {
+  const W = svg.clientWidth, H = svg.clientHeight; if (!W || !pts.length) return;
+  const pad = { l: W < 520 ? 34 : 46, r: 10, t: 14, b: opts.spark ? 4 : 26 };
+  const ys = pts.map(p => p.y).concat([0]);
+  let lo = Math.min(...ys), hi = Math.max(...ys); if (hi - lo < 10) hi = lo + 10;
+  const X = i => pad.l + (pts.length < 2 ? 0 : i * (W - pad.l - pad.r) / (pts.length - 1));
+  const Y = v => pad.t + (hi - v) * (H - pad.t - pad.b) / (hi - lo);
+  let s = '';
+  if (!opts.spark) {
+    const step = Math.max(5, Math.ceil((hi - lo) / 4 / 5) * 5);
+    for (let v = Math.ceil(lo / step) * step; v <= hi; v += step)
+      s += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pad.l - 6}" y="${Y(v) + 4}" text-anchor="end">£${v}</text>`;
+    let yr = '';
+    pts.forEach((p, i) => { const y = p.label && p.label.slice(0, 4); if (y && y !== yr && W >= 360) { yr = y; s += `<text x="${X(i)}" y="${H - 6}" text-anchor="middle">${esc(y)}</text>`; } });
+  } else s += `<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)"/>`;
+  s += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--mute)" stroke-dasharray="3 4"/>`;
+  const d = pts.map((p, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p.y).toFixed(1)).join('');
+  s += `<path d="${d}" fill="none" stroke="var(--felt)" stroke-width="${opts.spark ? 2 : 2.5}" stroke-linejoin="round" style="stroke:light-dark(var(--felt),#6fdc9f)"/>`;
+  if (!opts.spark) pts.forEach((p, i) => {
+    if (p.dot) s += `<circle cx="${X(i)}" cy="${Y(p.y)}" r="${W < 520 ? 3 : 4}" fill="var(--${p.dot})"><title>${esc(p.tip || '')}</title></circle>`;
+  });
+  svg.innerHTML = s;
+}
+
+/* ---------- views ---------- */
+function latest() { return S.nights[S.nights.length - 1]; }
+
+function viewTable() {
+  const ps = Object.values(S.players).filter(p => p.games).sort((a, b) => b.balance - a.balance);
+  if (!ps.length) return emptyState();
+  const lead = ps[0], last = latest(), ng = Stats.nextGame(DATA.settings, S.nights, new Date());
+  const gap = ps[1] ? ps[0].balance - ps[1].balance : 0;
+  const rows = ps.map((p, i) => {
+    const e = last.entries.find(x => x.p === p.id);
+    return `<tr class="link" data-go="player-${esc(p.id)}"><td class="rk">${i + 1}</td><td>${plink(p.id)}</td>
+      <td class="num"><b>${money(p.balance)}</b></td>
+      <td class="num ${e ? cls(e.result) : ''}">${e ? money(e.result, 1) : '<span class="small">sat out</span>'}</td>
+      <td class="hide-sm">${pips(p)}</td><td class="num hide-sm">${p.games}</td></tr>`;
+  }).join('');
+  const B = S.bank;
+  app.innerHTML = `
+  <section class="band felt"><div class="wrap hero">
+    <p class="kicker">${esc(money(B.pot))} in the tin · ${ps.length} players · ${S.nights.length} nights</p>
+    <h1>${nm(lead.id)} leads the bank with ${money(lead.balance)}${gap ? `, ${money(gap)} clear of ${nm(ps[1].id)}` : ''}</h1>
+    ${ng ? `<p class="lede">Next game ${esc(dateLong({ date: ng.date }))}${daysTo(ng.date) >= 0 ? ` — ${daysTo(ng.date) === 0 ? 'tonight' : daysTo(ng.date) === 1 ? 'tomorrow' : 'in ' + daysTo(ng.date) + ' days'}` : ''}. <a href="#tonight">See who's in form</a></p>` : ''}
+    <div class="fig stacks" style="min-height:clamp(240px,34vw,340px)"><svg id="stacks" role="img" aria-label="Each player's bank shown as a stack of chips; one chip is £5"></svg></div>
+    <p class="small">One chip = £5. Tap a stack for that player.</p>
+  </div></section>
+  <section class="band"><div class="wrap grid2">
+    <div class="card"><h2>Standings</h2>
+      <table><thead><tr><th class="rk">#</th><th>Player</th><th class="num">Bank</th><th class="num">Last night</th><th class="hide-sm">Last 5</th><th class="num hide-sm">Nights</th></tr></thead><tbody>${rows}</tbody></table>
+    </div>
+    <div style="display:grid;gap:24px">
+      ${recapCard(last)}
+      <div class="card"><h3>The bank balances</h3>
+        <table><tbody>
+          <tr><td>Cash in the tin</td><td class="num"><b>${money(B.pot)}</b></td></tr>
+          <tr><td>Owed to players</td><td class="num">${money(B.players)}</td></tr>
+          ${B.unclaimed ? `<tr><td>Unclaimed (uncounted chips)</td><td class="num">${money(B.unclaimed)}</td></tr>` : ''}
+          ${Math.abs(B.unexplained) >= 0.01 ? `<tr><td class="down">Unexplained</td><td class="num down">${money(B.unexplained)}</td></tr>` : ''}
+        </tbody></table>
+        <p class="small">All time: ${money(B.cashIn)} bought in, ${money(B.cashOut)} cashed out.</p>
+      </div>
+    </div>
+  </div></section>`;
+  onDraw($('#stacks'), () => drawStacks($('#stacks')));
+}
+
+function awardList(id) {
+  return '<ul class="awards">' + Stats.awards(S, id).map(a => {
+    const t = a.k === 'Wooden spoon' || a.k === 'Busted out' ? 'red' : a.k === 'New record' || a.k === 'Top of the table' ? 'gold' : '';
+    return `<li><span class="tag ${t}">${esc(a.k)}</span><span><b>${a.names.join(', ')}</b> ${esc(a.why)}</span></li>`;
+  }).join('') + '</ul>';
+}
+function recapCard(n) {
+  const max = Math.max(...n.entries.map(e => Math.abs(e.result)), 1);
+  return `<div class="card"><h3><a href="#night-${esc(n.id)}">Last night · ${esc(dateLong(n))}</a></h3>
+    ${awardList(n.id)}
+    <table style="margin-top:12px"><tbody>${n.ranked.map(e => `<tr><td>${plink(e.p)}</td><td style="width:40%">${bar(e.result, max)}</td><td class="num ${cls(e.result)}">${money(e.result, 1)}</td></tr>`).join('')}</tbody></table>
+    <p style="margin:12px 0 0"><a href="#night-${esc(n.id)}">Full recap</a></p></div>`;
+}
+function bar(v, max) {
+  const w = Math.min(50, Math.abs(v) / max * 50);
+  return `<div class="bar" aria-hidden="true"><i class="${v >= 0 ? 'u' : 'd'}" style="${v >= 0 ? 'left:50%' : 'right:50%'};width:${w}%"></i></div>`;
+}
+
+function viewTonight() {
+  const ng = Stats.nextGame(DATA.settings, S.nights, new Date());
+  const ps = Object.values(S.players).sort((a, b) => b.games - a.games || a.name.localeCompare(b.name));
+  tonight = tonight.filter(id => S.players[id]);
+  const sel = tonight;
+  const stories = sel.length >= 2 ? Stats.storylines(S, sel) : [];
+  const tape = sel.map(id => S.players[id]).sort((a, b) => b.balance - a.balance);
+  let matrix = '';
+  if (sel.length >= 2) {
+    matrix = `<div class="card"><h3>Head to head</h3><p class="small">Row player's record against column player on nights they both played (who finished further up).</p><div class="scroll"><table><thead><tr><th></th>${tape.map(p => `<th class="num">${esc(p.name)}</th>`).join('')}</tr></thead><tbody>` +
+      tape.map(a => `<tr><th>${esc(a.name)}</th>${tape.map(b => {
+        if (a === b) return '<td class="num small">–</td>';
+        const h = Stats.headToHead(S, a.id, b.id);
+        return `<td class="num ${h.met ? cls(h.aw - h.bw) : ''}">${h.met ? h.aw + '–' + h.bw : '<span class="small">never met</span>'}</td>`;
+      }).join('')}</tr>`).join('') + '</tbody></table></div></div>';
+  }
+  app.innerHTML = `
+  <section class="band felt"><div class="wrap hero">
+    <p class="kicker">Next game</p>
+    <h1>${ng ? esc(dateLong({ date: ng.date })) : 'No date set'}${ng && daysTo(ng.date) >= 0 ? ` · ${daysTo(ng.date) === 0 ? 'tonight' : daysTo(ng.date) + (daysTo(ng.date) === 1 ? ' day' : ' days') + ' to go'}` : ''}</h1>
+    <p class="lede">${ng && !ng.set ? 'Third Wednesday of the month, unless the organiser says otherwise.' : 'Date set by the organiser.'}</p>
+    ${canEdit ? `<div class="row-btns"><label style="color:#cfe6d8">Set a different date<input type="date" id="ng-date" value="${esc(DATA.settings.nextGame || '')}"></label><button class="btn ghost" style="color:#fff;border-color:#ffffff55;align-self:end" id="ng-clear" type="button">Back to third Wednesday</button></div>` : ''}
+  </div></section>
+  <section class="band"><div class="wrap" style="display:grid;gap:24px">
+    <div><h2>Who's coming?</h2><p class="small">Pick the players to see their form, rivalries and talking points.${canEdit ? ' The same list fills in the results form afterwards.' : ''}</p>
+      <div class="toggles" id="who">${ps.map(p => `<button type="button" class="toggle" data-id="${esc(p.id)}" aria-pressed="${sel.includes(p.id)}">${esc(p.name)}</button>`).join('')}</div></div>
+    ${sel.length < 2 ? '<p class="empty">Pick at least two players.</p>' : `
+    <div class="grid2">
+      <div style="display:grid;gap:12px"><h2>Talking points</h2>${stories.length ? `<ul class="stories">${stories.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '<p class="small">Nothing spicy. Yet.</p>'}
+        <div class="row-btns"><button class="btn" id="copy-preview" type="button">Copy preview for the group chat</button></div></div>
+      <div class="card"><h3>Tale of the tape</h3><table><thead><tr><th>Player</th><th class="num">Bank</th><th class="hide-sm">Last 5</th><th class="num">Topped</th><th class="num">Up rate</th></tr></thead><tbody>
+        ${tape.map(p => `<tr><td>${plink(p.id)}</td><td class="num">${money(p.balance)}</td><td class="hide-sm">${pips(p)}</td><td class="num">${p.nightWins}</td><td class="num">${pct(p.upRate)}</td></tr>`).join('')}
+      </tbody></table></div>
+    </div>${matrix}`}
+  </div></section>`;
+  $('#who').onclick = e => {
+    const b = e.target.closest('.toggle'); if (!b) return;
+    const id = b.dataset.id;
+    tonight = tonight.includes(id) ? tonight.filter(x => x !== id) : tonight.concat([id]);
+    try { localStorage.setItem(TONIGHT_KEY, JSON.stringify(tonight)); } catch (er) {}
+    const y = scrollY; viewTonight(); scrollTo(0, y);
+  };
+  const cp = $('#copy-preview');
+  if (cp) cp.onclick = () => {
+    const lines = [`Poker — ${ng ? dateLong({ date: ng.date }) : 'next game'}`, '', 'In the bank:', ...tape.map(p => `${p.name}: ${money(p.balance)}`), '', ...stories.map(s => '• ' + s)];
+    copy(lines.join('\n'), cp);
+  };
+  const nd = $('#ng-date');
+  if (nd) {
+    nd.onchange = async () => { await saveSettings({ ...DATA.settings, nextGame: nd.value || null }); toast('Next game date saved'); };
+    $('#ng-clear').onclick = async () => { await saveSettings({ ...DATA.settings, nextGame: null }); toast('Back to the third Wednesday'); };
+  }
+}
+
+function viewNights() {
+  const ns = [...S.nights].reverse();
+  app.innerHTML = `<section class="band felt"><div class="wrap"><h1>${S.nights.length} nights at the table</h1>
+    <p class="lede">From ${esc(dateLong(S.nights[0]))} to ${esc(dateLong(latest()))}. Tap a night for the full recap.</p></div></section>
+  <section class="band"><div class="wrap card"><table class="stack"><thead><tr><th>Date</th><th>Topped by</th><th class="num">Players</th><th class="num">Biggest stack</th><th class="num">Busted</th></tr></thead><tbody>
+  ${ns.map(n => {
+    const big = n.entries.reduce((a, e) => e.chips > a.chips ? e : a, n.entries[0]);
+    return `<tr class="link" data-go="night-${esc(n.id)}"><td><a href="#night-${esc(n.id)}">${esc(dateLong(n))}</a></td><td>${nm(n.ranked[0].p)} <span class="up">${money(n.ranked[0].result, 1)}</span></td><td class="num">${n.entries.length}</td><td class="num">${nm(big.p)} · ${big.chips}</td><td class="num">${n.entries.filter(e => !e.chips).length}</td></tr>`;
+  }).join('')}</tbody></table></div></section>`;
+}
+
+function viewNight(id) {
+  const n = S.nights.find(x => x.id === id);
+  if (!n) return notFound();
+  const max = Math.max(...n.entries.map(e => Math.abs(e.result)), 1);
+  const prev = S.nights[n.idx - 1], next = S.nights[n.idx + 1];
+  const balAfter = pid => { const h = S.players[pid].history.find(x => x.night === n.id); return h ? h.bal : null; };
+  const busts = n.entries.filter(e => !e.chips).length;
+  const top = n.ranked[0];
+  const ok = Math.abs(n.gap + n.unclaimed) < 0.005;
+  app.innerHTML = `
+  <section class="band felt"><div class="wrap hero">
+    <p class="kicker">${esc(dateLong(n))}</p>
+    <h1>${nm(top.p)} topped the night, ${money(top.result, 1)}</h1>
+    <p class="lede">${n.entries.length} players · ${money(n.stakeTotal)} on the table · ${busts ? busts + ' busted out' : 'nobody busted'}</p>
+    <div class="row-btns">${prev ? `<a class="btn ghost" style="color:#fff;border-color:#ffffff55" href="#night-${esc(prev.id)}">← ${esc(dateShort(prev))}</a>` : ''}${next ? `<a class="btn ghost" style="color:#fff;border-color:#ffffff55" href="#night-${esc(next.id)}">${esc(dateShort(next))} →</a>` : ''}</div>
+  </div></section>
+  <section class="band"><div class="wrap grid2">
+    <div class="card"><h2>Results</h2><div class="scroll"><table><thead><tr><th class="rk">#</th><th>Player</th><th class="num">In</th><th class="num">Chips</th><th class="hide-sm"></th><th class="num">Result</th><th class="num">Bank after</th></tr></thead><tbody>
+      ${n.ranked.map(e => `<tr><td class="rk">${e.rank}</td><td>${plink(e.p)}</td><td class="num">${money(e.stake)}</td><td class="num">${e.chips}</td><td class="hide-sm" style="width:22%">${bar(e.result, max)}</td><td class="num ${cls(e.result)}"><b>${money(e.result, 1)}</b></td><td class="num">${money(balAfter(e.p))}${e.out ? `<div class="small">cashed out ${money(e.out)}</div>` : ''}</td></tr>`).join('')}
+    </tbody></table></div>
+    <p class="small">"In" is money brought forward from the bank plus any new buy-in. ${S.cpp} chips = £1.</p></div>
+    <div style="display:grid;gap:24px">
+      <div class="card"><h3>Awards</h3>${awardList(n.id)}
+        <div class="row-btns" style="margin-top:14px"><button class="btn" id="copy-recap" type="button">Copy recap for the group chat</button></div></div>
+      <div class="card"><h3>Chip count</h3>
+        <p class="check ${ok ? 'ok' : 'bad'}">${money(n.stakeTotal)} in, ${money(n.valueTotal)} of chips counted${n.unclaimed ? `; ${money(n.unclaimed)} held as unclaimed` : ''}. ${ok ? 'Balanced.' : 'Out by ' + money(n.gap + n.unclaimed) + '.'}</p>
+        ${n.note ? `<p class="note">${esc(n.note)}</p>` : ''}</div>
+      ${canEdit ? `<div class="row-btns"><a class="btn ghost" href="#enter-${esc(n.id)}">Edit this night</a><button class="btn ghost" id="del-night" type="button">Delete</button></div>` : ''}
+    </div>
+  </div></section>`;
+  $('#copy-recap').onclick = e => {
+    const lines = [`Poker recap — ${dateLong(n)}`, '', ...n.ranked.map(x => `${x.rank}. ${S.players[x.p].name} ${money(x.result, 1)}${!x.chips ? ' (bust)' : ''}`), '', ...Stats.awards(S, n.id).map(a => `${a.k}: ${a.names.join(', ')} — ${a.why}`)];
+    copy(lines.join('\n'), e.currentTarget);
+  };
+  const del = $('#del-night');
+  if (del) del.onclick = async () => {
+    if (!(await ask(`Delete the night of ${dateLong(n)}? Everyone's balances will be recalculated without it.`, 'Delete night'))) return;
+    try { await store.deleteNight(n.id); toast('Night deleted'); location.hash = 'nights'; } catch (er) { toast('Could not delete: ' + (er.message || er.code)); }
+  };
+}
+
+function viewPlayers() {
+  const ps = Object.values(S.players).filter(p => p.games).sort((a, b) => b.balance - a.balance);
+  app.innerHTML = `<section class="band felt"><div class="wrap"><h1>The regulars</h1><p class="lede">Bank balance over every night they've been part of the game.</p></div></section>
+  <section class="band"><div class="wrap grid3">${ps.map(p => `
+    <a class="card" href="#player-${esc(p.id)}" style="text-decoration:none;display:grid;gap:6px">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><h3 style="margin:0">${esc(p.name)}</h3><b class="num" style="font-size:22px;font-stretch:75%">${money(p.balance)}</b></div>
+      <div class="fig" style="min-height:56px"><svg class="spark" data-id="${esc(p.id)}" aria-hidden="true"></svg></div>
+      <div style="display:flex;justify-content:space-between;gap:8px" class="small"><span>${p.games} nights · topped ${p.nightWins}</span>${pips(p)}</div>
+    </a>`).join('')}</div></section>`;
+  document.querySelectorAll('svg.spark').forEach(svg => {
+    const p = S.players[svg.dataset.id];
+    onDraw(svg, () => drawLine(svg, p.history.map(h => ({ y: h.bal })), { spark: true }));
+  });
+}
+
+function viewPlayer(id) {
+  const p = S.players[id];
+  if (!p || !p.games) return notFound();
+  const ranked = Object.values(S.players).filter(x => x.games).sort((a, b) => b.balance - a.balance);
+  const others = ranked.filter(x => x.id !== id).map(o => ({ o, h: Stats.headToHead(S, id, o.id) })).filter(x => x.h.met).sort((a, b) => b.h.met - a.h.met);
+  const stat = (v, l) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`;
+  const st = p.streak.n >= 2 ? `${p.streak.n} ${p.streak.type === 'up' ? 'up' : 'down'} in a row` : '';
+  app.innerHTML = `
+  <section class="band felt"><div class="wrap hero">
+    <p class="kicker">${ranked.indexOf(p) + 1}${['st', 'nd', 'rd'][ranked.indexOf(p)] || 'th'} in the bank of ${ranked.length}${st ? ' · ' + esc(st) : ''}</p>
+    <h1>${esc(p.name)}: ${money(p.balance)} in the bank</h1>
+    <p class="lede">${p.earnings >= 0 ? 'Up' : 'Down'} ${money(Math.abs(p.earnings))} at the table over ${p.games} nights. Put in ${money(p.cash)}, taken out ${money(p.out)}.</p>
+  </div></section>
+  <section class="band"><div class="wrap" style="display:grid;gap:24px">
+    <div class="stat-grid">
+      ${stat(p.nightWins, 'nights topped')}${stat(pct(p.upRate), 'finished up')}${stat(p.busts, 'busted out')}
+      ${stat(`<span class="up">${money(p.bestWin && p.bestWin.v, 1)}</span>`, 'biggest win')}${stat(`<span class="down">${money(p.worstLoss && p.worstLoss.v)}</span>`, 'worst night')}
+      ${stat(p.bestChips, 'biggest chip finish')}${stat(`<span class="${cls(p.avg)}">${money(p.avg, 1)}</span>`, 'average night')}
+      ${stat(p.form5 === null ? '–' : `<span class="${cls(p.form5)}">${money(p.form5, 1)}</span>`, 'form, last 5 (avg)')}${stat(p.longestUp, 'longest up streak')}
+    </div>
+    <div class="card"><h2>Bank over time</h2><div class="fig chart"><svg id="bal-chart" role="img" aria-label="${esc(p.name)}'s bank balance after each night"></svg></div>
+      <p class="small">Dots mark nights played: <span class="up">up</span> or <span class="down">down</span>. Flat stretches are nights sat out.</p></div>
+    <div class="grid2">
+      <div class="card"><h2>Night by night</h2><div class="scroll"><table><thead><tr><th>Date</th><th class="num">Finish</th><th class="num">In</th><th class="num">Chips</th><th class="num">Result</th></tr></thead><tbody>
+        ${[...p.results].reverse().map(r => `<tr class="link" data-go="night-${esc(r.night)}"><td><a href="#night-${esc(r.night)}">${esc(dateShort(r))}</a></td><td class="num">${r.rank} of ${r.field}</td><td class="num">${money(r.stake)}</td><td class="num">${r.chips}</td><td class="num ${cls(r.result)}">${money(r.result, 1)}</td></tr>`).join('')}
+      </tbody></table></div></div>
+      <div class="card"><h2>Head to head</h2><p class="small">Nights both played; who finished further up, and the total difference.</p><table><thead><tr><th>Against</th><th class="num">Met</th><th class="num">Record</th><th class="num">Net</th></tr></thead><tbody>
+        ${others.map(({ o, h }) => `<tr><td>${plink(o.id)}</td><td class="num">${h.met}</td><td class="num ${cls(h.aw - h.bw)}">${h.aw}–${h.bw}${h.tie ? '–' + h.tie : ''}</td><td class="num ${cls(h.net)}">${money(h.net, 1)}</td></tr>`).join('')}
+      </tbody></table></div>
+    </div>
+  </div></section>`;
+  const svg = $('#bal-chart');
+  const pts = p.history.map(h => {
+    const r = p.results.find(x => x.night === h.night);
+    const n = S.nights.find(x => x.id === h.night);
+    return { y: h.bal, label: n.undated ? '' : n.date, dot: r ? (r.result >= 0 ? 'up' : 'down') : null, tip: r ? `${dateShort(n)}: ${money(r.result, 1)}, bank ${money(h.bal)}` : '' };
+  });
+  onDraw(svg, () => drawLine(svg, pts));
+}
+
+function viewBoards() {
+  const fmt = (f, v) => f === 'money' ? money(v, 1) : f === 'pct' ? pct(v) : v;
+  app.innerHTML = `<section class="band felt"><div class="wrap"><h1>Leaderboards</h1>
+    <p class="lede">Rate boards need ${Stats.MIN_RATE_GAMES} or more nights, so one lucky debut doesn't top the table. "Finished up" counts breaking even.</p></div></section>
+  <section class="band"><div class="wrap grid3">${Stats.boards(S).map(b => `
+    <div class="card"><h3>${esc(b.title)}</h3><table><tbody>
+      ${b.rows.slice(0, 5).map((r, i) => `<tr><td class="rk">${i + 1}</td><td>${plink(r.p)}</td><td class="num ${b.fmt === 'money' ? cls(r.v) : ''}"><b>${fmt(b.fmt, r.v)}</b></td></tr>`).join('')}
+    </tbody></table>
+    ${b.rows.length > 5 ? `<details><summary class="small" style="cursor:pointer;padding:8px 0">All ${b.rows.length}</summary><table><tbody>${b.rows.slice(5).map((r, i) => `<tr><td class="rk">${i + 6}</td><td>${plink(r.p)}</td><td class="num">${fmt(b.fmt, r.v)}</td></tr>`).join('')}</tbody></table></details>` : ''}
+    </div>`).join('')}</div></section>`;
+}
+
+/* ---------- entering results (organiser only) ---------- */
+function newDraft(editId) {
+  if (editId) {
+    const n = DATA.nights.find(x => x.id === editId);
+    if (n) return { editing: n.id, date: n.date, undated: !!n.undated, note: n.note || '', absorb: !!n.unclaimed, rows: n.entries.map(e => ({ ...e, chips: String(e.chips) })) };
+  }
+  const ng = Stats.nextGame(DATA.settings, S.nights, new Date());
+  const today = Stats.ymd(new Date());
+  const date = ng && ng.date <= today ? ng.date : today;
+  return { editing: null, date, note: '', absorb: false, rows: tonight.filter(id => S.players[id]).map(defaultRow) };
+}
+function defaultRow(id) {
+  const b = (S.players[id] || { balance: 0 }).balance;
+  const from = b >= 10 ? 10 : 0;
+  return { p: id, from, cash: 10 - from, out: 0, chips: '' };
+}
+function before(d) { // balances before this night, ignoring the night being edited
+  return Stats.compute({ ...DATA, nights: DATA.nights.filter(n => n.id !== d.editing && n.date < d.date) });
+}
+function viewEnter(editId) {
+  if (!canEdit) { app.innerHTML = `<section class="band"><div class="wrap"><h1>Results are entered by the organiser</h1><p class="lede">This page is view-only for you.</p></div></section>`; return; }
+  if (!draft || (editId || null) !== draft.editing) draft = newDraft(editId);
+  const d = draft;
+  const all = Object.values(S.players).sort((a, b) => b.games - a.games || a.name.localeCompare(b.name));
+  const inRows = new Set(d.rows.map(r => r.p));
+  app.innerHTML = `
+  <section class="band felt"><div class="wrap"><h1>${d.editing ? 'Edit ' + esc(dateLong(d)) : 'Enter a night'}</h1>
+    <p class="lede">Put in what each player brought forward from the bank, any new cash, their final chips, and anything they cashed out. It won't save until the chips add up.</p></div></section>
+  <section class="band"><div class="wrap" style="display:grid;gap:24px">
+    <div class="card" style="display:grid;gap:16px">
+      <label style="max-width:240px">Date<input type="date" id="e-date" value="${esc(d.date)}"></label>
+      <div><p class="small" style="margin:0 0 6px">Who played</p><div class="toggles" id="e-who">${all.map(p => `<button type="button" class="toggle" data-id="${esc(p.id)}" aria-pressed="${inRows.has(p.id)}">${esc(p.name)}</button>`).join('')}</div></div>
+      <div class="scroll entry-wrap"><table class="entry"><thead><tr><th>Player</th><th class="num">From bank £</th><th class="num">New cash £</th><th class="num">Final chips</th><th class="num">Cash out £</th><th class="num">Result</th><th></th></tr></thead><tbody id="e-rows"></tbody>
+        <tfoot><tr><th>Total</th><th class="num" id="t-from"></th><th class="num" id="t-cash"></th><th class="num" id="t-chips"></th><th class="num" id="t-out"></th><th class="num" id="t-res"></th><th></th></tr></tfoot></table></div>
+      <div id="e-check" class="check"></div>
+      <label id="absorb-wrap" hidden style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;font-weight:400"><input type="checkbox" id="e-absorb" style="width:22px;min-height:22px" ${d.absorb ? 'checked' : ''}> <span id="absorb-text"></span></label>
+      <label>Note (optional)<textarea id="e-note" rows="2">${esc(d.note)}</textarea></label>
+      <div class="row-btns"><button class="btn" id="e-save" type="button">Save night</button><button class="btn ghost" id="e-reset" type="button">Start again</button></div>
+    </div>
+    ${adminTools()}
+  </div></section>`;
+  renderRows();
+  $('#e-date').onchange = e => { d.date = e.target.value; renderRows(); };
+  $('#e-note').oninput = e => { d.note = e.target.value; };
+  $('#e-absorb').onchange = e => { d.absorb = e.target.checked; check(); };
+  $('#e-who').onclick = e => {
+    const b = e.target.closest('.toggle'); if (!b) return;
+    const id = b.dataset.id;
+    if (d.rows.some(r => r.p === id)) d.rows = d.rows.filter(r => r.p !== id); else d.rows.push(defaultRow(id));
+    b.setAttribute('aria-pressed', d.rows.some(r => r.p === id));
+    renderRows();
+  };
+  $('#e-reset').onclick = () => { draft = null; viewEnter(editId); };
+  $('#e-save').onclick = saveDraft;
+  bindAdminTools();
+}
+function renderRows() {
+  const d = draft, B = before(d);
+  $('#e-rows').innerHTML = d.rows.map((r, i) => {
+    const bal = (B.players[r.p] || { balance: 0 }).balance;
+    return `<tr data-i="${i}"><td><b>${nm(r.p)}</b><div class="small">bank ${money(bal)}</div></td>
+      <td><span class="ml">From bank £</span><input type="number" inputmode="decimal" step="0.01" min="0" data-k="from" value="${esc(r.from)}" aria-label="${nm(r.p)} from bank"><div class="warn" data-w></div></td>
+      <td><span class="ml">New cash £</span><input type="number" inputmode="decimal" step="0.01" min="0" data-k="cash" value="${esc(r.cash)}" aria-label="${nm(r.p)} new cash"></td>
+      <td><span class="ml">Final chips</span><input type="number" inputmode="numeric" step="1" min="0" data-k="chips" value="${esc(r.chips)}" aria-label="${nm(r.p)} final chips" placeholder="0"></td>
+      <td><span class="ml">Cash out £</span><input type="number" inputmode="decimal" step="0.01" min="0" data-k="out" value="${esc(r.out)}" aria-label="${nm(r.p)} cash out"></td>
+      <td class="num" data-res></td><td><button class="rm" type="button" aria-label="Remove ${nm(r.p)}">×</button></td></tr>`;
+  }).join('') || '<tr><td colspan="7" class="empty">Pick who played above.</td></tr>';
+  $('#e-rows').oninput = e => {
+    const tr = e.target.closest('tr'), k = e.target.dataset.k; if (!tr || !k) return;
+    d.rows[+tr.dataset.i][k] = e.target.value; check();
+  };
+  $('#e-rows').onclick = e => {
+    if (!e.target.closest('.rm')) return;
+    const i = +e.target.closest('tr').dataset.i, id = d.rows[i].p;
+    d.rows.splice(i, 1);
+    const t = document.querySelector(`#e-who [data-id="${CSS.escape(id)}"]`); if (t) t.setAttribute('aria-pressed', 'false');
+    renderRows();
+  };
+  check();
+}
+function check() {
+  const d = draft, B = before(d), cpp = DATA.settings.chipsPerPound || 100;
+  let tf = 0, tc = 0, tch = 0, to = 0, missing = 0;
+  document.querySelectorAll('#e-rows tr[data-i]').forEach(tr => {
+    const r = d.rows[+tr.dataset.i];
+    const from = +r.from || 0, cash = +r.cash || 0, out = +r.out || 0, chips = r.chips === '' ? null : +r.chips;
+    tf += from; tc += cash; to += out; if (chips === null) missing++; else tch += chips;
+    const res = chips === null ? null : Stats.r2(chips / cpp - from - cash);
+    const cell = tr.querySelector('[data-res]');
+    cell.textContent = res === null ? '–' : money(res, 1); cell.className = 'num ' + (res === null ? '' : cls(res));
+    const bal = (B.players[r.p] || { balance: 0 }).balance;
+    tr.querySelector('[data-w]').textContent = from > bal + 0.005 ? `Only ${money(bal)} in the bank` : '';
+  });
+  const stake = Stats.r2(tf + tc), value = Stats.r2(tch / cpp), gap = Stats.r2(value - stake);
+  $('#t-from').textContent = money(tf); $('#t-cash').textContent = money(tc); $('#t-chips').textContent = tch; $('#t-out').textContent = money(to);
+  $('#t-res').textContent = money(gap, 1);
+  const c = $('#e-check'), aw = $('#absorb-wrap'), save = $('#e-save');
+  let ok = false, msg;
+  if (d.rows.length < 2) msg = 'Add at least two players.';
+  else if (missing) msg = `${missing} player${missing > 1 ? 's' : ''} still need a chip count.`;
+  else if (Math.abs(gap) < 0.005) { ok = true; msg = `Balanced: ${money(stake)} in, ${tch} chips (${money(value)}) counted.`; }
+  else if (gap > 0) msg = `${money(gap)} more chips than money went in. Recount, or check someone's buy-in.`;
+  else { msg = `${money(-gap)} of chips missing: ${money(stake)} went in, ${money(value)} counted.`; ok = d.absorb; }
+  aw.hidden = !(gap < -0.004 && !missing && d.rows.length >= 2);
+  $('#absorb-text').textContent = `Can't find them? Save anyway and hold ${money(-gap)} as unclaimed in the kitty.`;
+  c.className = 'check ' + (ok ? 'ok' : 'bad'); c.textContent = msg;
+  if (!d.date) { ok = false; c.textContent = 'Pick a date.'; }
+  save.disabled = !ok;
+  return { ok, gap };
+}
+async function saveDraft() {
+  const d = draft, { ok, gap } = check(); if (!ok) return;
+  let id = d.editing || d.date;
+  if (!d.editing) { let k = 2; while (DATA.nights.some(n => n.id === id)) id = d.date + '-' + k++; }
+  const night = {
+    id, date: d.date,
+    entries: d.rows.map(r => ({ p: r.p, from: +r.from || 0, cash: +r.cash || 0, out: +r.out || 0, chips: Math.round(+r.chips || 0) }))
+  };
+  if (d.undated) night.undated = true;
+  if (d.note.trim()) night.note = d.note.trim();
+  if (gap < -0.004) night.unclaimed = Stats.r2(-gap);
+  const btn = $('#e-save'); btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    await store.saveNight(night);
+    if (!d.editing) { tonight = []; try { localStorage.removeItem(TONIGHT_KEY); } catch (e) {} }
+    draft = null; toast('Night saved'); location.hash = 'night-' + id;
+  } catch (e) { btn.disabled = false; btn.textContent = 'Save night'; toast('Could not save: ' + (e.message || e.code || e)); }
+}
+
+function adminTools() {
+  const ps = [...DATA.players].sort((a, b) => a.name.localeCompare(b.name));
+  return `<div class="grid2">
+    <div class="card"><h2>Players</h2><table><tbody>${ps.map(p => `<tr><td><input value="${esc(p.name)}" data-pid="${esc(p.id)}" aria-label="Name for ${esc(p.name)}"></td></tr>`).join('')}</tbody></table>
+      <div class="row-btns" style="margin-top:12px"><input id="new-player" placeholder="New player's name" style="flex:1"><button class="btn" id="add-player" type="button">Add</button></div></div>
+    <div class="card" style="display:grid;gap:14px"><h2>Settings and data</h2>
+      <label style="max-width:240px">Chips per £1<input type="number" id="s-cpp" min="1" step="1" value="${esc(DATA.settings.chipsPerPound || 100)}"></label>
+      <div><p class="small" style="margin:0 0 6px">Restore from a backup file. This replaces everything.</p><input type="file" id="restore" accept=".json,application/json"></div>
+    </div></div>`;
+}
+function bindAdminTools() {
+  document.querySelectorAll('[data-pid]').forEach(inp => inp.onchange = async () => {
+    const name = inp.value.trim(); if (!name) return;
+    const p = DATA.players.find(x => x.id === inp.dataset.pid);
+    await store.savePlayer({ ...p, name }); toast('Renamed');
+  });
+  $('#add-player').onclick = async () => {
+    const name = $('#new-player').value.trim(); if (!name) return;
+    let id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'player';
+    const base = id; let k = 2; while (DATA.players.some(p => p.id === id)) id = base + '-' + k++;
+    await store.savePlayer({ id, name }); toast(name + ' added');
+  };
+  $('#s-cpp').onchange = async e => { const v = Math.round(+e.target.value); if (v > 0) { await saveSettings({ ...DATA.settings, chipsPerPound: v }); toast('Saved'); } };
+  $('#restore').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    let d; try { d = JSON.parse(await f.text()); } catch (er) { toast('That file is not a backup'); return; }
+    if (!d || !Array.isArray(d.players) || !Array.isArray(d.nights) || !d.settings) { toast('That file is not a backup'); return; }
+    if (!(await ask(`Replace everything with this backup (${d.nights.length} nights, ${d.players.length} players)?`, 'Replace'))) return;
+    try { await store.replaceAll(d); toast('Backup restored'); } catch (er) { toast('Restore failed: ' + (er.message || er.code)); }
+  };
+}
+async function saveSettings(s) {
+  try { await store.saveSettings(s); } catch (e) { toast('Could not save: ' + (e.message || e.code)); }
+}
+
+function emptyState() {
+  app.innerHTML = `<section class="band felt"><div class="wrap"><h1>No nights yet</h1>
+    <p class="lede">${canEdit ? 'Load the history from the old spreadsheet, or enter the first night.' : 'The organiser hasn\'t entered any results yet.'}</p>
+    ${canEdit ? `<div class="row-btns"><button class="btn ghost" style="color:#fff;border-color:#ffffff55" id="load-seed" type="button">Load the sheet history</button><a class="btn ghost" style="color:#fff;border-color:#ffffff55" href="#enter">Enter a night</a></div>` : ''}</div></section>`;
+  const b = $('#load-seed');
+  if (b) b.onclick = async () => {
+    b.disabled = true; b.textContent = 'Loading…';
+    try { const d = await (await fetch('seed.json')).json(); await store.replaceAll(d); toast('History loaded'); }
+    catch (e) { b.disabled = false; b.textContent = 'Load the sheet history'; toast('Could not load: ' + (e.message || e.code)); }
+  };
+}
+function notFound() { app.innerHTML = `<section class="band"><div class="wrap"><h1>Nothing here</h1><p><a href="#table">Back to the table</a></p></div></section>`; }
+
+/* ---------- routing ---------- */
+function render() {
+  if (!S) return;
+  draws = []; chartRO.disconnect();
+  const h = location.hash.slice(1) || 'table';
+  const top = h.split('-')[0];
+  document.querySelectorAll('#nav a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href').slice(1) === top || (top === 'night' && a.getAttribute('href') === '#nights') || (top === 'player' && a.getAttribute('href') === '#players')));
+  document.querySelectorAll('#nav a[aria-current]').forEach(a => a.setAttribute('aria-current', 'page'));
+  if (!S.nights.length && top !== 'enter') return emptyState();
+  if (h === 'table') viewTable();
+  else if (h === 'tonight') viewTonight();
+  else if (h === 'nights') viewNights();
+  else if (h.startsWith('night-')) viewNight(h.slice(6));
+  else if (h === 'players') viewPlayers();
+  else if (h.startsWith('player-')) viewPlayer(h.slice(7));
+  else if (h === 'boards') viewBoards();
+  else if (h === 'enter') viewEnter(null);
+  else if (h.startsWith('enter-')) viewEnter(h.slice(6));
+  else notFound();
+}
+let lastHash = location.hash;
+addEventListener('hashchange', () => {
+  const changed = location.hash !== lastHash; lastHash = location.hash;
+  render(); if (changed) scrollTo(0, 0);
+});
+app.addEventListener('click', e => {
+  const tr = e.target.closest('tr[data-go]');
+  if (tr && !e.target.closest('a,button,input')) location.hash = tr.dataset.go;
+});
+
+function applyEdit() {
+  canEdit = store.canEdit;
+  $('#nav-enter').hidden = !canEdit;
+  $('#foot-note').textContent = store.mode === 'local' ? 'Local copy: changes are saved in this browser only.' : canEdit ? 'Editing unlocked on this device.' : 'View only. Results are entered by the organiser.';
+  const lb = $('#lock-btn');
+  lb.hidden = !store.unlock;
+  lb.textContent = canEdit ? 'Lock editing' : 'Organiser login';
+}
+function setupLock() {
+  if (!store.unlock) return;
+  const d = $('#pin'), inp = $('#pin-input'), err = $('#pin-err');
+  $('#lock-btn').onclick = () => {
+    if (canEdit) { store.lock(); draft = null; applyEdit(); if (/^#enter/.test(location.hash)) location.hash = 'table'; else render(); toast('Editing locked'); return; }
+    err.textContent = ''; inp.value = ''; d.showModal(); inp.focus();
+  };
+  $('#pin-cancel').onclick = () => d.close();
+  $('#pin-form').onsubmit = async e => {
+    e.preventDefault();
+    try { await store.unlock(inp.value); d.close(); applyEdit(); render(); toast('Editing unlocked'); }
+    catch (er) { err.textContent = er.message; }
+  };
+}
+
+async function boot() {
+  const timer = setTimeout(() => { if (!S) app.innerHTML = '<section class="band felt"><div class="wrap"><h1>Can\'t reach the bank yet</h1><p class="lede">The results haven\'t loaded. Check your connection; this page will fill in when they arrive.</p></div></section>'; }, 10000);
+  try { store = await Store.open(); }
+  catch (e) { clearTimeout(timer); app.innerHTML = `<section class="band felt"><div class="wrap"><h1>The bank is closed</h1><p class="lede">${esc(e.message)}</p></div></section>`; return; }
+  if (!store) { clearTimeout(timer); app.innerHTML = '<section class="band felt"><div class="wrap"><h1>Sign in to see the bank</h1><p class="lede">The results are stored with this page and need you to be signed in to Claude to read them.</p></div></section>'; return; }
+  applyEdit();
+  setupLock();
+  if (store.onError) store.onError(() => toast('Lost connection to the results; showing what loaded.'));
+  store.subscribe(d => {
+    clearTimeout(timer);
+    DATA = d; S = Stats.compute(d);
+    // don't wipe a half-typed results form when data arrives from elsewhere
+    if (/^#enter/.test(location.hash) && draft && document.querySelector('#e-rows')) { check(); return; }
+    const y = scrollY; render(); scrollTo(0, y);
+  });
+  dl = await Store.downloads();
+  const stamp = Stats.ymd(new Date());
+  const doDl = async (name, body, btn) => {
+    if (!DATA) return;
+    if (!dl) return copy(body, btn);
+    try { await dl(name, body); } catch (e) { if (e && e.code !== 'declined') toast('Download not available here'); }
+  };
+  if (!dl) { $('#dl-csv').textContent = 'Copy results (CSV)'; $('#dl-json').textContent = 'Copy backup (JSON)'; }
+  $('#dl-csv').onclick = e => doDl(`poker-results-${stamp}.csv`, Stats.toCSV(DATA), e.currentTarget);
+  $('#dl-json').onclick = e => doDl(`poker-backup-${stamp}.json`, JSON.stringify(DATA, null, 1), e.currentTarget);
+}
+boot();
+}
