@@ -19,12 +19,13 @@
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
   function nextGame(settings, nights, today) {
-    if (settings.nextGame && settings.nextGame >= ymd(today)) return { date: settings.nextGame, set: true };
+    const t = ymd(today), skip = settings.skipped || [];
+    const off = s => skip.filter(d => d >= t && d < s).sort(); // called-off dates before the game we land on
+    if (settings.nextGame && settings.nextGame >= t && !skip.includes(settings.nextGame)) return { date: settings.nextGame, set: true, off: off(settings.nextGame) };
     const last = nights.length ? nights[nights.length - 1].date : '';
     for (let i = 0; i < 24; i++) {
-      const d = thirdWednesday(today.getFullYear(), today.getMonth() + i);
-      const s = ymd(d);
-      if (s >= ymd(today) && s > last) return { date: s, set: false };
+      const s = ymd(thirdWednesday(today.getFullYear(), today.getMonth() + i));
+      if (s >= t && s > last && !skip.includes(s)) return { date: s, set: false, off: off(s) };
     }
     return null;
   }

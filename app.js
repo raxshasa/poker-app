@@ -199,8 +199,14 @@ function viewTonight() {
   <section class="band felt"><div class="wrap hero">
     <p class="kicker">Next game</p>
     <h1>${ng ? esc(dateLong({ date: ng.date })) : 'No date set'}${ng && daysTo(ng.date) >= 0 ? ` · ${daysTo(ng.date) === 0 ? 'tonight' : daysTo(ng.date) + (daysTo(ng.date) === 1 ? ' day' : ' days') + ' to go'}` : ''}</h1>
-    <p class="lede">${ng && !ng.set ? 'Third Wednesday of the month, unless the organiser says otherwise.' : 'Date set by the organiser.'}</p>
-    ${canEdit ? `<div class="row-btns"><label style="color:#cfe6d8">Set a different date<input type="date" id="ng-date" value="${esc(DATA.settings.nextGame || '')}"></label><button class="btn ghost" style="color:#fff;border-color:#ffffff55;align-self:end" id="ng-clear" type="button">Back to third Wednesday</button></div>` : ''}
+    ${ng && ng.off.length ? `<p class="lede"><b>${ng.off.map(d => esc(dateShort({ date: d }))).join(' and ')} ${ng.off.length > 1 ? 'are' : 'is'} off.</b> Not enough players.</p>` : ''}
+    <p class="lede">${ng && !ng.set ? 'Third Wednesday of the month. Unless we have too many slugs.' : 'Date set by the organiser.'}</p>
+    ${canEdit && ng ? `<div class="row-btns">
+      <label style="color:#cfe6d8">Set a different date<input type="date" id="ng-date" value="${esc(ng.date)}"></label>
+      <button class="btn" style="background:var(--chip);align-self:end" id="ng-skip" type="button">Skip this one</button>
+      ${ng.off.length ? `<button class="btn ghost" style="color:#fff;border-color:#ffffff55;align-self:end" id="ng-unskip" type="button">Bring back ${esc(dateShort({ date: ng.off[ng.off.length - 1] }))}</button>` : ''}
+      ${ng.set ? `<button class="btn ghost" style="color:#fff;border-color:#ffffff55;align-self:end" id="ng-clear" type="button">Back to third Wednesday</button>` : ''}
+    </div>` : ''}
   </div></section>
   <section class="band"><div class="wrap" style="display:grid;gap:24px">
     <div><h2>Who's coming?</h2><p class="small">Pick the players to see their form, rivalries and talking points.${canEdit ? ' The same list fills in the results form afterwards.' : ''}</p>
@@ -228,8 +234,29 @@ function viewTonight() {
   };
   const nd = $('#ng-date');
   if (nd) {
-    nd.onchange = async () => { await saveSettings({ ...DATA.settings, nextGame: nd.value || null }); toast('Next game date saved'); };
-    $('#ng-clear').onclick = async () => { await saveSettings({ ...DATA.settings, nextGame: null }); toast('Back to the third Wednesday'); };
+    const today = Stats.ymd(new Date());
+    const live = list => (list || []).filter(d => d >= today); // forget skips that have passed
+    nd.onchange = async () => {
+      if (!nd.value) return;
+      await saveSettings({ ...DATA.settings, nextGame: nd.value, skipped: live(DATA.settings.skipped).filter(d => d !== nd.value) });
+      toast('Next game date saved');
+    };
+    $('#ng-skip').onclick = async () => {
+      const [y, m] = ng.date.split('-').map(Number);
+      const third = Stats.ymd(Stats.thirdWednesday(y, m - 1)); // a moved game: its month's usual date is off too
+      const add = ng.set && third >= today && third !== ng.date ? [ng.date, third] : [ng.date];
+      await saveSettings({ ...DATA.settings, nextGame: null, skipped: live(DATA.settings.skipped).concat(add) });
+      toast(`${dateShort({ date: ng.date })} is off`);
+    };
+    const un = $('#ng-unskip');
+    if (un) un.onclick = async () => {
+      const d = ng.off[ng.off.length - 1], [y, m] = d.split('-').map(Number);
+      const third = Stats.ymd(Stats.thirdWednesday(y, m - 1)) === d;
+      await saveSettings({ ...DATA.settings, nextGame: third ? null : d, skipped: live(DATA.settings.skipped).filter(x => x !== d) });
+      toast(`${dateShort({ date: d })} is back on`);
+    };
+    const cl = $('#ng-clear');
+    if (cl) cl.onclick = async () => { await saveSettings({ ...DATA.settings, nextGame: null }); toast('Back to the third Wednesday'); };
   }
 }
 
