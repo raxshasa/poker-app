@@ -141,11 +141,22 @@ tbody tr.link{cursor:pointer}tbody tr.link:hover{background:color-mix(in srgb,va
 /* player chips: initials on their own colour */
 .av{--c:var(--chip);--f:#fff;flex:none;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;color:var(--f);border:2px solid var(--c);
   font:800 11px/1 Archivo,sans-serif;font-stretch:80%;letter-spacing:.02em;box-shadow:0 1px 3px rgba(0,0,0,.3);
-  background:radial-gradient(circle,var(--c) 0 56%,transparent 57%),repeating-conic-gradient(from 8deg,var(--c) 0 30deg,rgba(255,255,255,.85) 30deg 45deg)}
+  background:radial-gradient(circle,var(--c) 0 55%,color-mix(in srgb,var(--f) 55%,var(--c)) 55% 58%,transparent 58.5%),repeating-conic-gradient(from 8deg,var(--c) 0 30deg,color-mix(in srgb,var(--f) 70%,var(--c)) 30deg 45deg)}
 .av.lg{width:52px;height:52px;font-size:17px;border-width:3px}
 .av.xl{font-size:.36em;width:2.6em;height:2.6em;border-width:3px;vertical-align:.35em;margin-right:.15em}
 .av.xxl{width:104px;height:104px;font-size:34px;border-width:5px;box-shadow:0 10px 24px rgba(0,0,0,.35)}
 .who{display:inline-flex;align-items:center;gap:9px}
+
+/* admin: colour picker */
+.padmin td{padding:8px 0}
+.prow{display:flex;align-items:center;gap:12px}
+.avbtn{flex:none;padding:0;border:0;background:none;border-radius:50%;cursor:pointer;min-width:44px;min-height:44px;display:grid;place-items:center}
+.avbtn[aria-expanded=true] .av{outline:3px solid var(--gold);outline-offset:2px}
+.swatches{display:flex;flex-wrap:wrap;gap:8px;padding:12px 0 4px;align-items:center}
+.sw{width:36px;height:36px;border-radius:50%;border:3px solid var(--card);background:var(--c);box-shadow:0 0 0 1px var(--line);cursor:pointer;position:relative}
+.sw.taken::after{content:"";position:absolute;right:-3px;bottom:-3px;width:10px;height:10px;border-radius:50%;background:var(--mute);border:2px solid var(--card)}
+.sw.on{box-shadow:0 0 0 3px var(--gold)}
+.swreset{min-height:36px;padding:4px 12px;font-size:13px}
 
 /* money as chips: green up, red down */
 .mp{display:inline-block;padding:3px 10px;border-radius:999px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:.95em}

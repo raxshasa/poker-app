@@ -25,11 +25,21 @@ const plink = id => `<a class="pl" href="#player-${esc(id)}">${nm(id)}</a>`;
 const pips = (p, k = 5) => '<span class="pips" aria-label="Last ' + k + ' nights">' + p.results.slice(-k).map(r =>
   `<i class="pip ${!r.chips ? 'b' : r.result >= 0 ? 'u' : 'd'}" title="${esc(dateShort(r))}: ${esc(money(r.result, 1))}${!r.chips ? ' (bust)' : ''}"></i>`).join('') + '</span>';
 // each player gets their own chip colour, the same everywhere
-const PAL = [['#d3242f', '#fff'], ['#2456c7', '#fff'], ['#0f7a47', '#fff'], ['#e9b93a', '#14201a'], ['#7b3fb5', '#fff'], ['#1c1f1d', '#fff'], ['#e2672a', '#fff'], ['#0e8a9a', '#fff'], ['#d6337a', '#fff'], ['#f3efe4', '#14201a'], ['#7a4b2a', '#fff'], ['#5d7d1e', '#fff']];
-// colours go out in the order players joined, so nobody shares one until there are more than 12 of them
-const colourOf = id => { const k = Object.keys(S.players).indexOf(id); return PAL[(k < 0 ? 0 : k) % PAL.length]; };
+// chip colours: deep, muted card-room tones. Players can be given one in Admin; otherwise they get the next in line
+const PAL = [
+  ['oxblood', 'Oxblood', '#7d1d24', '#f4ecdc'], ['navy', 'Navy', '#1f3157', '#f4ecdc'], ['racing', 'Racing green', '#1e4a35', '#f4ecdc'], ['brass', 'Brass', '#b08d3c', '#20180a'],
+  ['plum', 'Plum', '#55304f', '#f4ecdc'], ['charcoal', 'Charcoal', '#2b2d2f', '#f4ecdc'], ['copper', 'Copper', '#a5582f', '#fbf3e4'], ['petrol', 'Petrol', '#1f5560', '#f4ecdc'],
+  ['rosewood', 'Rosewood', '#8c4a5a', '#fbf3e4'], ['bone', 'Bone', '#e8dfcb', '#2a2418'], ['tobacco', 'Tobacco', '#6b4a2e', '#f4ecdc'], ['olive', 'Olive', '#5c6236', '#f4ecdc'],
+  ['slate', 'Slate', '#4d5f74', '#f4ecdc'], ['claret', 'Claret', '#5e1b33', '#f4ecdc'], ['sage', 'Sage', '#8a9a7b', '#1b2216'], ['ink', 'Midnight', '#141c2c', '#e8dfcb']
+];
+const AUTO = 12; // the first twelve go out automatically, in the order players joined
+const colourOf = id => {
+  const raw = DATA && DATA.players.find(x => x.id === id), set = raw && PAL.find(c => c[0] === raw.colour);
+  if (set) return set;
+  const k = Object.keys(S.players).indexOf(id); return PAL[(k < 0 ? 0 : k) % AUTO];
+};
 const initials = n => String(n).split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase();
-const av = (id, size = '') => { const p = S.players[id], [bg, fg] = colourOf(id);
+const av = (id, size = '') => { const p = S.players[id], [, , bg, fg] = colourOf(id);
   return `<span class="av ${size}" style="--c:${bg};--f:${fg}" aria-hidden="true">${esc(initials(p ? p.name : id))}</span>`; };
 const who = id => `<span class="who">${av(id)}${plink(id)}</span>`;
 const mp = v => `<span class="mp ${cls(v)}">${money(v, 1)}</span>`;
@@ -78,7 +88,6 @@ let draws = [];
 const chartRO = new ResizeObserver(entries => { for (const en of entries) { const d = draws.find(x => x.el === en.target); if (d) d.fn(); } });
 function onDraw(el, fn) { if (!el) return; draws.push({ el, fn }); chartRO.observe(el); fn(); }
 
-const CHIPS = [['#d3242f', '#9e1820'], ['#f3efe4', '#c9c2ad'], ['#2456c7', '#183c8e'], ['#1c1f1d', '#000'], ['#e9b93a', '#b18620'], ['#7b3fb5', '#552a80']];
 function drawStacks(svg) {
   const W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
   const anim = !svg.dataset.drawn; svg.dataset.drawn = 1;
@@ -90,16 +99,16 @@ function drawStacks(svg) {
   const t = Math.min(11, (bottom - top - ry * 2) / (maxB / unit));
   let out = '';
   ps.forEach((p, i) => {
-    const cx = col * i + col / 2, chips = Math.max(0, p.balance / unit), [c, sh] = CHIPS[i % CHIPS.length];
+    const cx = col * i + col / 2, chips = Math.max(0, p.balance / unit), [, , c, ink] = colourOf(p.id), sh = `color-mix(in srgb,${c} 72%,#000)`, edge = `color-mix(in srgb,${ink} 75%,${c})`;
     let g = `<ellipse cx="${cx}" cy="${bottom + 3}" rx="${rx * 1.15}" ry="${ry * 1.1}" fill="rgba(0,0,0,.28)"/>`;
     const full = Math.ceil(chips);
     for (let k = 0; k < full; k++) {
       const y = bottom - k * t, h = k === full - 1 && chips % 1 ? Math.max(2, t * (chips % 1)) : t;
-      g += `<rect x="${cx - rx}" y="${y - h}" width="${rx * 2}" height="${h}" fill="${sh}"/><ellipse cx="${cx}" cy="${y}" rx="${rx}" ry="${ry}" fill="${sh}"/>`;
+      g += `<rect x="${cx - rx}" y="${y - h}" width="${rx * 2}" height="${h}" style="fill:${sh}"/><ellipse cx="${cx}" cy="${y}" rx="${rx}" ry="${ry}" style="fill:${sh}"/>`;
       g += `<path d="M${cx - rx} ${y - h} A${rx} ${ry} 0 0 0 ${cx + rx} ${y - h}" fill="none" stroke="rgba(255,255,255,.18)"/>`;
     }
     const ty = bottom - chips * t;
-    if (chips > 0) g += `<ellipse cx="${cx}" cy="${ty}" rx="${rx}" ry="${ry}" fill="${c}"/><ellipse cx="${cx}" cy="${ty}" rx="${rx * 0.72}" ry="${ry * 0.72}" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="${Math.max(1.5, rx / 9)}" stroke-dasharray="${rx / 4} ${rx / 5}"/><ellipse cx="${cx}" cy="${ty}" rx="${rx * 0.42}" ry="${ry * 0.42}" fill="rgba(255,255,255,.22)"/>`;
+    if (chips > 0) g += `<ellipse cx="${cx}" cy="${ty}" rx="${rx}" ry="${ry}" style="fill:${c}"/><ellipse cx="${cx}" cy="${ty}" rx="${rx * 0.72}" ry="${ry * 0.72}" fill="none" style="stroke:${edge}" stroke-width="${Math.max(1.5, rx / 9)}" stroke-dasharray="${rx / 4} ${rx / 5}"/><ellipse cx="${cx}" cy="${ty}" rx="${rx * 0.42}" ry="${ry * 0.42}" fill="rgba(255,255,255,.12)"/>`;
     else g += `<ellipse cx="${cx}" cy="${bottom}" rx="${rx}" ry="${ry}" fill="none" stroke="rgba(255,255,255,.4)" stroke-dasharray="4 4"/>`;
     g += `<text class="amt" x="${cx}" y="${ty - ry - 8}" text-anchor="middle">£${Math.round(p.balance)}</text>`;
     g += `<text class="nm" x="${cx}" y="${H - 10}" text-anchor="middle">${esc(p.name)}</text>`;
@@ -617,7 +626,11 @@ function viewAdmin() {
 function adminTools() {
   const ps = [...DATA.players].sort((a, b) => a.name.localeCompare(b.name));
   return `<div class="grid2">
-    <div class="card"><h2>Players</h2><table><tbody>${ps.map(p => `<tr><td><input value="${esc(p.name)}" data-pid="${esc(p.id)}" aria-label="Name for ${esc(p.name)}"></td></tr>`).join('')}</tbody></table>
+    <div class="card"><h2>Players</h2><p class="small" style="margin:0 0 8px">Tap a chip to change that player's colour.</p><table class="padmin"><tbody>${ps.map(p => {
+      const mine = colourOf(p.id)[0], taken = c => ps.some(o => o.id !== p.id && colourOf(o.id)[0] === c);
+      return `<tr><td><div class="prow"><button type="button" class="avbtn" data-colfor="${esc(p.id)}" aria-expanded="false" aria-label="Colour for ${esc(p.name)}">${av(p.id, 'lg')}</button><input value="${esc(p.name)}" data-pid="${esc(p.id)}" aria-label="Name for ${esc(p.name)}"></div>
+        <div class="swatches" id="sw-${esc(p.id)}" hidden>${PAL.map(c => `<button type="button" class="sw${c[0] === mine ? ' on' : ''}${taken(c[0]) ? ' taken' : ''}" data-pick="${c[0]}" data-p="${esc(p.id)}" style="--c:${c[2]};--f:${c[3]}" title="${c[1]}${taken(c[0]) ? ' (in use)' : ''}" aria-label="${c[1]}${taken(c[0]) ? ', in use' : ''}"${c[0] === mine ? ' aria-pressed="true"' : ''}></button>`).join('')}
+          ${p.colour ? `<button type="button" class="btn ghost swreset" data-pick="" data-p="${esc(p.id)}">Reset</button>` : ''}</div></td></tr>`; }).join('')}</tbody></table>
       <div class="row-btns" style="margin-top:12px"><input id="new-player" placeholder="New player's name" style="flex:1"><button class="btn" id="add-player" type="button">Add</button></div></div>
     <div class="card" style="display:grid;gap:14px"><h2>Settings and data</h2>
       <label style="max-width:240px">Chips per £1<input type="number" id="s-cpp" min="1" step="1" value="${esc(DATA.settings.chipsPerPound || 100)}"></label>
@@ -625,6 +638,16 @@ function adminTools() {
     </div></div>`;
 }
 function bindAdminTools() {
+  document.querySelectorAll('[data-colfor]').forEach(b => b.onclick = () => {
+    const sw = $('#sw-' + CSS.escape(b.dataset.colfor)), open = sw.hidden;
+    sw.hidden = !open; b.setAttribute('aria-expanded', open);
+  });
+  document.querySelectorAll('[data-pick]').forEach(b => b.onclick = async () => {
+    const p = DATA.players.find(x => x.id === b.dataset.p), q = { ...p };
+    if (b.dataset.pick) q.colour = b.dataset.pick; else delete q.colour;
+    try { await store.savePlayer(q); toast(b.dataset.pick ? `${p.name} is now ${PAL.find(c => c[0] === b.dataset.pick)[1]}` : `${p.name} is back to their usual colour`); }
+    catch (e) { toast('Could not save: ' + (e.message || e.code)); }
+  });
   document.querySelectorAll('[data-pid]').forEach(inp => inp.onchange = async () => {
     const name = inp.value.trim(); if (!name) return;
     const p = DATA.players.find(x => x.id === inp.dataset.pid);
