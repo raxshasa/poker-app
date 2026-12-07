@@ -134,18 +134,31 @@ function viewTable() {
     </div>
     <div style="display:grid;gap:24px">
       ${recapCard(last)}
-      <div class="card"><h3>The bank balances</h3>
-        <table><tbody>
-          <tr><td>Cash in the tin</td><td class="num"><b>${money(B.pot)}</b></td></tr>
-          <tr><td>Owed to players</td><td class="num">${money(B.players)}</td></tr>
-          ${B.unclaimed ? `<tr><td>Unclaimed (uncounted chips)</td><td class="num">${money(B.unclaimed)}</td></tr>` : ''}
-          ${Math.abs(B.unexplained) >= 0.01 ? `<tr><td class="down">Unexplained</td><td class="num down">${money(B.unexplained)}</td></tr>` : ''}
-        </tbody></table>
-        <p class="small">All time: ${money(B.cashIn)} bought in, ${money(B.cashOut)} cashed out.</p>
-      </div>
+      ${recordsCard()}
     </div>
   </div></section>`;
   onDraw($('#stacks'), () => drawStacks($('#stacks')));
+}
+
+function recordsCard() {
+  const nightOf = id => S.nights.find(n => n.id === id);
+  const val = r => r.fmt === 'money' ? `<span class="${cls(r.v)}">${money(r.v, 1)}</span>`
+    : r.fmt === 'chips' ? `${r.v.toLocaleString('en-GB')} chips`
+    : r.fmt === 'nights-up' ? `${r.v} up in a row`
+    : r.fmt === 'busts' ? `${r.v} busts`
+    : r.fmt === 'nights' ? `${r.v} nights`
+    : r.fmt === 'players' ? `${r.v} players`
+    : `${r.v} nights`;
+  const rows = Stats.records(S).map(r => {
+    let who = r.who.map(plink).join(', ');
+    if (r.k === 'Fullest table') {
+      const last = nightOf(r.nights[r.nights.length - 1]);
+      who = r.nights.length > 1 ? `${r.nights.length} times, last <a href="#night-${esc(last.id)}">${esc(dateShort(last))}</a>` : `<a href="#night-${esc(last.id)}">${esc(dateShort(last))}</a>`;
+    } else if (r.night) who += ` <a class="small" href="#night-${esc(r.night)}">${esc(dateShort(nightOf(r.night)))}</a>`;
+    return `<tr><td class="small">${esc(r.k)}</td><td>${who}</td><td class="num"><b>${val(r)}</b></td></tr>`;
+  }).join('');
+  return `<div class="card"><h3>Records</h3><table class="recs"><tbody>${rows}</tbody></table>
+    <p class="small" style="margin:10px 0 0">Break one and it's flagged in that night's awards.</p></div>`;
 }
 
 function awardList(id) {

@@ -79,6 +79,8 @@ th{font-size:13px;color:var(--mute);font-weight:600}
 td.num,th.num{text-align:right}
 tr:last-child td{border-bottom:0}
 tbody tr.link{cursor:pointer}tbody tr.link:hover{background:color-mix(in srgb,var(--felt) 6%,transparent)}
+.recs td:first-child{width:34%;padding-left:0}
+.recs td:last-child{padding-right:0}
 .rk{width:2.2em;color:var(--mute);font-variant-numeric:tabular-nums}
 .pl{font-weight:600;text-decoration:none}.pl:hover{text-decoration:underline}
 .pips{display:inline-flex;gap:3px;vertical-align:middle}

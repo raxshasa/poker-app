@@ -209,6 +209,33 @@
     return A.map(a => ({ ...a, names: Array.isArray(a.who) ? a.who.map(nm) : [nm(a.who)] }));
   }
 
+  /* Hall of fame: all-time single records, with who holds them (ties share). */
+  function records(S) {
+    const ps = Object.values(S.players).filter(p => p.games);
+    const all = S.nights.flatMap(n => n.entries.map(e => ({ ...e, night: n.id })));
+    if (!all.length) return [];
+    const best = (list, val, lowest) => {
+      const v = lowest ? Math.min(...list.map(val)) : Math.max(...list.map(val));
+      return { v, hits: list.filter(x => val(x) === v) };
+    };
+    const one = (k, fmt, r, isNight) => ({
+      k, fmt, v: r.v,
+      who: [...new Set(r.hits.map(h => isNight ? h.p : h.id))],
+      night: isNight && r.hits.length === 1 ? r.hits[0].night : null
+    });
+    const field = best(S.nights, n => n.entries.length);
+    return [
+      one('Biggest night', 'money', best(all, e => e.result), true),
+      one('Tallest stack', 'chips', best(all, e => e.chips), true),
+      one('Longest hot streak', 'nights-up', best(ps, p => p.longestUp)),
+      one('Most nights topped', 'int', best(ps, p => p.nightWins)),
+      one('Worst night', 'money', best(all, e => e.result, true), true),
+      one('Most busts', 'busts', best(ps, p => p.busts)),
+      one('Ever-present', 'nights', best(ps, p => p.games)),
+      { k: 'Fullest table', fmt: 'players', v: field.v, who: [], night: field.hits.length === 1 ? field.hits[0].id : null, nights: field.hits.map(n => n.id) }
+    ];
+  }
+
   /* Leaderboards: [{key,title,fmt,rows:[{p,v}]}] */
   function boards(S) {
     const ps = Object.values(S.players).filter(p => p.games);
@@ -242,6 +269,6 @@
     return lines.join('\n');
   }
 
-  const api = { compute, headToHead, storylines, awards, boards, nextGame, thirdWednesday, ymd, toCSV, r2, MIN_RATE_GAMES };
+  const api = { compute, headToHead, storylines, awards, boards, records, nextGame, thirdWednesday, ymd, toCSV, r2, MIN_RATE_GAMES };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Stats = api;
 })(typeof window !== 'undefined' ? window : globalThis);
