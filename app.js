@@ -443,7 +443,6 @@ function viewEnter(editId) {
       <label>Note (optional)<textarea id="e-note" rows="2">${esc(d.note)}</textarea></label>
       <div class="row-btns"><button class="btn" id="e-save" type="button">Save night</button><button class="btn ghost" id="e-reset" type="button">Start again</button></div>
     </div>
-    ${adminTools()}
   </div></section>`;
   renderRows();
   $('#e-date').onchange = e => { d.date = e.target.value; renderRows(); };
@@ -458,7 +457,6 @@ function viewEnter(editId) {
   };
   $('#e-reset').onclick = () => { draft = null; viewEnter(editId); };
   $('#e-save').onclick = saveDraft;
-  bindAdminTools();
 }
 function renderRows() {
   const d = draft, B = before(d);
@@ -533,6 +531,12 @@ async function saveDraft() {
   } catch (e) { btn.disabled = false; btn.textContent = 'Save night'; toast('Could not save: ' + (e.message || e.code || e)); }
 }
 
+function viewAdmin() {
+  if (!canEdit) { app.innerHTML = `<section class="band"><div class="wrap"><h1>Results are entered by the organiser</h1><p class="lede">This page is view-only for you.</p></div></section>`; return; }
+  app.innerHTML = `<section class="band felt"><div class="wrap"><h1 style="margin:0">Admin</h1></div></section>
+  <section class="band"><div class="wrap">${adminTools()}</div></section>`;
+  bindAdminTools();
+}
 function adminTools() {
   const ps = [...DATA.players].sort((a, b) => a.name.localeCompare(b.name));
   return `<div class="grid2">
@@ -589,7 +593,7 @@ function render() {
   const top = h.split('-')[0];
   document.querySelectorAll('#nav a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href').slice(1) === top || (top === 'night' && a.getAttribute('href') === '#nights') || (top === 'player' && a.getAttribute('href') === '#players')));
   document.querySelectorAll('#nav a[aria-current]').forEach(a => a.setAttribute('aria-current', 'page'));
-  if (!S.nights.length && top !== 'enter') return emptyState();
+  if (!S.nights.length && top !== 'enter' && top !== 'admin') return emptyState();
   if (h === 'table') viewTable();
   else if (h === 'tonight') viewTonight();
   else if (h === 'nights') viewNights();
@@ -598,6 +602,7 @@ function render() {
   else if (h.startsWith('player-')) viewPlayer(h.slice(7));
   else if (h === 'boards') viewBoards();
   else if (h === 'enter') viewEnter(null);
+  else if (h === 'admin') viewAdmin();
   else if (h.startsWith('enter-')) viewEnter(h.slice(6));
   else notFound();
 }
@@ -619,12 +624,13 @@ function applyEdit() {
   const lb = $('#lock-btn');
   lb.hidden = !store.unlock;
   lb.textContent = canEdit ? 'Lock editing' : 'Organiser login';
+  $('#admin-btn').hidden = !canEdit;
 }
 function setupLock() {
   if (!store.unlock) return;
   const d = $('#pin'), inp = $('#pin-input'), err = $('#pin-err');
   $('#lock-btn').onclick = () => {
-    if (canEdit) { store.lock(); draft = null; applyEdit(); if (/^#enter/.test(location.hash)) location.hash = 'table'; else render(); toast('Editing locked'); return; }
+    if (canEdit) { store.lock(); draft = null; applyEdit(); if (/^#(enter|admin)/.test(location.hash)) location.hash = 'table'; else render(); toast('Editing locked'); return; }
     err.textContent = ''; inp.value = ''; d.showModal(); inp.focus();
   };
   $('#pin-cancel').onclick = () => d.close();
