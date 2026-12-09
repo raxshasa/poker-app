@@ -431,8 +431,9 @@ function viewYear(y) {
     const ns = Y.nights.filter(n => n.date.slice(0, 7) === key);
     if (ns.length) return `<a class="mo played" href="#night-${esc(ns[0].id)}" title="${esc(dateLong(ns[0]))}: ${esc(S.players[ns[0].ranked[0].p].name)} topped it"><span>${m}</span>${av(ns[0].ranked[0].p)}${ns.length > 1 ? `<i>×${ns.length}</i>` : ''}</a>`;
     if (skipped.some(d => d.slice(0, 7) === key)) return `<span class="mo off"><span>${m}</span><em>Off</em></span>`;
-    if (key > today.slice(0, 7)) return `<span class="mo later"><span>${m}</span><em>·</em></span>`;
-    return `<span class="mo none"><span>${m}</span><em>–</em></span>`;
+    if (key >= today.slice(0, 7)) return `<span class="mo later"><span>${m}</span><em>·</em></span>`; // this month's game may still be to come
+    if (key < S.nights[0].date.slice(0, 7)) return `<span class="mo none"><span>${m}</span><em>–</em></span>`; // before the first game
+    return `<span class="mo off"><span>${m}</span><em>Off</em></span>`;
   }).join('');
   const quiet = Y.quietest
     ? `<b>The quietest year yet.</b> ${plural(Y.count, 'night')}${Y.prevCount ? `, down from ${Y.prevCount} in ${Y.prevYear}` : ''}${Y.busiest && Y.busiest.year !== Y.prevYear ? `; ${Y.busiest.year} managed ${Y.busiest.count}` : ''}.`
