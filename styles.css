@@ -298,3 +298,5 @@ section+section{padding-top:0}
 @media(max-width:420px){.months{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .yrstats{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:600px){.yrstats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stories.mia li{grid-template-columns:28px auto minmax(0,1fr) auto;align-items:center}
+.stories.mia .mp{font-size:.9em}

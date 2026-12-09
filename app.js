@@ -398,9 +398,31 @@ function viewYear(y) {
   if (Y.everPresent.length) A.push(['', 'Ever-present', Y.everPresent, `played all ${Y.count} nights`]);
   for (const d of Y.debuts) A.push(['', 'Debut', [d.p], d.result >= 0 ? `came in and finished ${money(d.result, 1)} on a first night` : 'first night at the table']);
   if (Y.neverUp.length) A.push(['red', 'Still waiting', Y.neverUp, 'no winning night all year']);
-  const guests = Y.cameos.filter(p => !Y.debuts.some(d => d.p === p));
+  const guests = Y.cameos.filter(p => !Y.debuts.some(d => d.p === p) && !Y.missing.some(m => m.p === p));
   if (guests.length) A.push(['', 'Guest appearance', guests, guests.length > 1 ? 'one night each' : 'one night only']);
   const awards = '<ul class="awards">' + A.map(([t, k, ids, why]) => `<li><span class="tag ${t}">${esc(k)}</span><span><b>${names(ids)}</b> ${esc(why)}</span></li>`).join('') + '</ul>';
+
+  // regulars who went missing
+  const yEnd = new Date(Math.min(Date.now(), new Date(Y.year, 11, 31)));
+  const monthsSince = d => { const t = parseD(d); return (yEnd.getFullYear() - t.getFullYear()) * 12 + yEnd.getMonth() - t.getMonth() - (yEnd.getDate() < t.getDate() ? 1 : 0); };
+  const mia = [...Y.missing].sort((a, b) => a.now - b.now || a.tradition - b.tradition || a.lastSeen.localeCompare(b.lastSeen)).map(m => {
+    const name = S.players[m.p].name, prevY = Y.year - 1;
+    let icon, line, bank = '';
+    if (!m.now) {
+      icon = '👀';
+      const since = monthsSince(m.lastSeen);
+      line = m.lastSeen.slice(0, 7) === `${prevY}-12` ? `Played the December game, then vanished.`
+        : since >= 12 ? `Not seen for ${since} months.`
+        : `Last seen ${dateShort({ date: m.lastSeen }).replace(/ \d\d$/, ' ' + m.lastSeen.slice(0, 4))}.`;
+      if (m.lastYear >= 2) line += ` ${m.lastYear} nights in ${prevY}, none in ${Y.year}.`;
+      if (m.bank > 0) { line += ` Still has ${money(m.bank)} in the bank.`; bank = money(m.bank); }
+    } else if (m.tradition) { icon = '📅'; line = 'One night a year, as is tradition.'; }
+    else { icon = '🚪'; line = m.lastYear ? `${m.lastYear} nights in ${prevY}, just the one in ${Y.year}.` : `${m.total} nights before ${Y.year}, just the one this year.`; }
+    return { p: m.p, name, icon, line, bank };
+  });
+  const miaCard = mia.length ? `<div class="card" data-share="${esc(share)}">${snapBtn()}<h3>Missing in action</h3>
+    <ul class="stories mia">${mia.map(m => `<li><span class="si" aria-hidden="true">${m.icon}</span><span>${av(m.p)}</span><span><b>${plink(m.p)}</b> ${esc(m.line.replace(/ Still has .*$/, ''))}</span>${m.bank ? `<span class="mp">${m.bank}</span>` : '<span></span>'}</li>`).join('')}</ul>
+    ${Y.missingBank > 0 ? `<p style="margin:12px 0 0"><b>👀 ${money(Y.missingBank)}</b> sitting in the bank for players who never turned up in ${Y.year}.</p>` : ''}</div>` : '';
 
   // the calendar: what happened in each month
   const today = Stats.ymd(new Date()), skipped = DATA.settings.skipped || [];
@@ -441,8 +463,9 @@ function viewYear(y) {
       ${stat(Y.busts, Y.busts === 1 ? 'bust' : 'busts')}
     </div></div>
     <div class="grid2">
-      <div class="card" data-share="${esc(share)}">${snapBtn()}<h2>The awards</h2>${awards}
+      <div style="display:grid;gap:24px"><div class="card" data-share="${esc(share)}">${snapBtn()}<h2>The awards</h2>${awards}
         <div class="row-btns" style="margin-top:14px"><button class="btn" id="copy-year" type="button">Copy the year for the group chat</button></div></div>
+      ${miaCard}</div>
       <div style="display:grid;gap:24px">
         <div class="card" data-share="${esc(share)}">${snapBtn()}<h3>The calendar</h3><div class="months">${months}</div>
           <p style="margin:14px 0 0">${quiet}${gap}</p></div>
@@ -458,7 +481,8 @@ function viewYear(y) {
     const plain = h => h.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
     const lines = [`The Bank — ${Y.year} in review${sofar ? ' so far' : ''}`, `${plural(Y.count, 'night')} · ${money(Y.pot)} on the table · ${Y.standings.length} players`, '',
       ...A.map(([, k, ids, why]) => `${k}: ${plain(names(ids))} — ${why}`), '',
-      plain(quiet + gap), '', `The ${Y.year} table:`, ...Y.standings.map((t, i) => `${i + 1}. ${S.players[t.p].name} ${money(t.net, 1)}`)];
+      plain(quiet + gap), '',
+      ...(mia.length ? ['Missing in action:', ...mia.map(m => `${m.icon} ${m.name}: ${m.line}`), ...(Y.missingBank > 0 ? [`👀 ${money(Y.missingBank)} sitting in the bank for players who never turned up.`] : []), ''] : []), `The ${Y.year} table:`, ...Y.standings.map((t, i) => `${i + 1}. ${S.players[t.p].name} ${money(t.net, 1)}`)];
     copy(lines.join('\n'), e.currentTarget);
   };
 }

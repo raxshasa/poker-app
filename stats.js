@@ -315,6 +315,31 @@
     for (let i = 1; i < N; i++) if (nights[i].ranked[0].p === nights[i - 1].ranked[0].p) doubles.push({ p: nights[i].ranked[0].p, a: nights[i - 1].id, b: nights[i].id });
 
     const firstNight = p => (S.players[p].results[0] || {}).night;
+
+    // regulars who went missing: 2+ nights the year before, or 5+ in all, then none or one this year
+    const end = y + '-12-31';
+    const missing = [];
+    for (const pl of Object.values(S.players)) {
+      const before = pl.results.filter(r => r.date < y);
+      if (!before.length) continue;
+      const now = T[pl.id] ? T[pl.id].games : 0;
+      if (now > 1) continue;
+      const perYear = {};
+      for (const r of before) perYear[r.date.slice(0, 4)] = (perYear[r.date.slice(0, 4)] || 0) + 1;
+      const first = +before[0].date.slice(0, 4), counts = [];
+      for (let k = first; k < +y; k++) counts.push(perYear[k] || 0);
+      // once a year, every year: not missing, just keeping to their own schedule
+      const tradition = now === 1 && counts.length >= 2 && counts.every(c => c >= 1 && c <= 2);
+      const lastYear = perYear[prevY] || 0;
+      if (lastYear < 2 && before.length < 5 && !tradition) continue;
+      const snap = pl.history.filter(h => h.date <= end).pop();
+      missing.push({
+        p: pl.id, now, lastYear, total: before.length,
+        lastSeen: before[before.length - 1].date,
+        bank: snap ? snap.bal : 0, tradition
+      });
+    }
+    missing.sort((a, b) => a.now - b.now || a.lastSeen.localeCompare(b.lastSeen));
     return {
       year: +y, nights, count: N,
       pot: r2(nights.reduce((a, n) => a + n.stakeTotal, 0)),
@@ -331,6 +356,7 @@
       prevYear: years[prevY] ? +prevY : null, prevCount: years[prevY] || 0,
       busiest: busiest ? { year: +busiest[0], count: busiest[1] } : null, quietest,
       riser: riser && riser.delta > 0 ? riser : null, faller: faller && faller.delta < 0 ? faller : null,
+      missing, missingBank: r2(missing.filter(m => !m.now).reduce((a, m) => a + m.bank, 0)),
       fallerAgain: !!(faller && faller.delta < 0 && years[prevY] && (yearSummary(S, prevY).faller || {}).p === faller.p)
     };
   }
