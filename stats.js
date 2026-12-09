@@ -261,6 +261,80 @@
     ];
   }
 
+  /* A calendar year in one object: the year's own standings plus the storylines worth telling.
+     Anything that doesn't say much (a tie for everyone, a one-night sample) is left null. */
+  function yearSummary(S, year) {
+    const y = String(year);
+    const nights = S.nights.filter(n => n.date.slice(0, 4) === y);
+    if (!nights.length) return null;
+    const inYear = (yy, n) => n.date.slice(0, 4) === yy;
+    const tally = yy => {
+      const T = {};
+      for (const n of S.nights) if (inYear(yy, n)) for (const e of n.entries) {
+        const t = T[e.p] || (T[e.p] = { p: e.p, net: 0, games: 0, up: 0, wins: 0, busts: 0, results: [] });
+        t.net += e.result; t.games++; if (e.result >= 0) t.up++; if (e.rank === 1) t.wins++; if (!e.chips) t.busts++;
+        t.results.push({ night: n.id, date: n.date, result: e.result, rank: e.rank, field: n.entries.length });
+      }
+      for (const t of Object.values(T)) t.net = r2(t.net);
+      return T;
+    };
+    const T = tally(y);
+    const standings = Object.values(T).sort((a, b) => b.net - a.net || b.games - a.games);
+    const N = nights.length;
+    const all = nights.flatMap(n => n.entries.map(e => ({ ...e, night: n.id, date: n.date })));
+    const champion = standings[0], spoon = standings[standings.length - 1];
+
+    // how the year compares with the others (only years with a full calendar behind them count as "yet")
+    const years = {};
+    for (const n of S.nights) years[n.date.slice(0, 4)] = (years[n.date.slice(0, 4)] || 0) + 1;
+    const others = Object.entries(years).filter(([k]) => k !== y);
+    const busiest = others.sort((a, b) => b[1] - a[1])[0] || null;
+    const quietest = others.length >= 2 && others.every(([, c]) => c > N);
+
+    // the longest wait between two nights in the year
+    const day = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
+    let gap = null;
+    for (let i = 1; i < N; i++) {
+      const d = Math.round((day(nights[i].date) - day(nights[i - 1].date)) / 864e5);
+      if (!gap || d > gap.days) gap = { days: d, from: nights[i - 1].id, to: nights[i].id };
+    }
+
+    const losses = r2(standings.filter(t => t.net < 0).reduce((a, t) => a - t.net, 0));
+    const bestNight = all.reduce((a, e) => e.result > a.result ? e : a, all[0]);
+    const worstNight = all.reduce((a, e) => e.result < a.result ? e : a, all[0]);
+    const bigStack = all.reduce((a, e) => e.chips > a.chips ? e : a, all[0]);
+
+    // year on year, for players with a result in both
+    const prevY = String(+y - 1), P = years[prevY] ? tally(prevY) : {};
+    const moves = standings.filter(t => P[t.p]).map(t => ({ p: t.p, was: P[t.p].net, now: t.net, delta: r2(t.net - P[t.p].net) }));
+    const riser = moves.length ? moves.reduce((a, m) => m.delta > a.delta ? m : a) : null;
+    const faller = moves.length ? moves.reduce((a, m) => m.delta < a.delta ? m : a) : null;
+
+    // topping back-to-back nights
+    const doubles = [];
+    for (let i = 1; i < N; i++) if (nights[i].ranked[0].p === nights[i - 1].ranked[0].p) doubles.push({ p: nights[i].ranked[0].p, a: nights[i - 1].id, b: nights[i].id });
+
+    const firstNight = p => (S.players[p].results[0] || {}).night;
+    return {
+      year: +y, nights, count: N,
+      pot: r2(nights.reduce((a, n) => a + n.stakeTotal, 0)),
+      avgField: r2(all.length / N),
+      busts: all.filter(e => !e.chips).length,
+      standings, champion, spoon: standings.length > 2 && spoon.net < 0 ? spoon : null,
+      championAllUp: champion.up === champion.games && champion.games >= 3,
+      spoonShare: losses && spoon.net < 0 ? spoon.net / -losses : 0, losses,
+      everPresent: N >= 3 ? standings.filter(t => t.games === N).map(t => t.p) : [],
+      cameos: standings.filter(t => t.games === 1).map(t => t.p),
+      debuts: !years[prevY] ? [] : standings.filter(t => nights.some(n => n.id === firstNight(t.p))).map(t => ({ p: t.p, result: T[t.p].results[0].result })),
+      bestNight, worstNight, bigStack, doubles, gap,
+      neverUp: standings.filter(t => t.games >= 3 && t.up === 0).map(t => t.p),
+      prevYear: years[prevY] ? +prevY : null, prevCount: years[prevY] || 0,
+      busiest: busiest ? { year: +busiest[0], count: busiest[1] } : null, quietest,
+      riser: riser && riser.delta > 0 ? riser : null, faller: faller && faller.delta < 0 ? faller : null,
+      fallerAgain: !!(faller && faller.delta < 0 && years[prevY] && (yearSummary(S, prevY).faller || {}).p === faller.p)
+    };
+  }
+
   function toCSV(data) {
     const S = compute(data);
     const q = v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
@@ -270,6 +344,6 @@
     return lines.join('\n');
   }
 
-  const api = { compute, headToHead, storylines, awards, boards, records, nextGame, thirdWednesday, ymd, toCSV, r2, MIN_RATE_GAMES };
+  const api = { compute, headToHead, storylines, awards, boards, records, yearSummary, nextGame, thirdWednesday, ymd, toCSV, r2, MIN_RATE_GAMES };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Stats = api;
 })(typeof window !== 'undefined' ? window : globalThis);

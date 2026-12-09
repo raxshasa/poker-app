@@ -181,6 +181,7 @@ function viewTable() {
     <p class="kicker">${esc(money(B.pot))} in the tin · ${ps.length} players · ${S.nights.length} nights</p>
     <h1>${nm(lead.id)} leads the bank with ${countTo(lead.balance)}${gap ? `, ${money(gap)} clear of ${nm(ps[1].id)}` : ''}</h1>
     ${ng ? `<p class="lede">Next game ${esc(dateLong({ date: ng.date }))}${daysTo(ng.date) >= 0 ? ` — ${daysTo(ng.date) === 0 ? 'tonight' : daysTo(ng.date) === 1 ? 'tomorrow' : 'in ' + daysTo(ng.date) + ' days'}` : ''}. <a href="#tonight">See who's in form</a></p>` : ''}
+    ${reviewYear() ? `<a class="yrpill" href="#year-${reviewYear()}">🏆 ${reviewYear()}: the year in review</a>` : ''}
     <div class="fig stacks" style="min-height:clamp(240px,34vw,340px)"><svg id="stacks" role="img" aria-label="Each player's bank shown as a stack of chips; one chip is £5"></svg></div>
     <p class="small">One chip = £5. Tap a stack for that player.</p>
   </div></section>
@@ -326,29 +327,29 @@ function viewTonight() {
   }
 }
 
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const mini = n => { // one bar per player, best to worst, drawn to fill the box
+  const W = 64, H = 40, mid = H / 2, k = n.ranked.length, w = W / k;
+  const scale = Math.max(10, ...n.entries.map(e => Math.abs(e.result)));
+  const bars = n.ranked.map((e, i) => {
+    const h = Math.max(2, Math.abs(e.result) / scale * (mid - 1));
+    return `<rect x="${(i * w + w * 0.14).toFixed(1)}" y="${(e.result >= 0 ? mid - h : mid).toFixed(1)}" width="${(w * 0.72).toFixed(1)}" height="${h.toFixed(1)}" rx="1.5" class="${e.result >= 0 ? 'bu' : 'bd'}"/>`;
+  }).join('');
+  return `<svg class="nb" viewBox="0 0 ${W} ${H}" aria-hidden="true"><line x1="0" x2="${W}" y1="${mid}" y2="${mid}" class="bz"/>${bars}</svg>`;
+};
+const nightCard = n => {
+  const top = n.ranked[0], big = n.entries.reduce((a, e) => e.chips > a.chips ? e : a, n.entries[0]);
+  const busts = n.entries.filter(e => !e.chips).length, d = n.undated ? null : parseD(n.date);
+  return `<a class="nc" href="#night-${esc(n.id)}" aria-label="${esc(dateLong(n))}">
+    <span class="nd"><span>${d ? MON[d.getMonth()] : 'Early'}</span><b>${d ? d.getDate() : '?'}</b></span>
+    <span class="nm"><span class="nh">${nm(top.p)} topped it, <span class="up" style="white-space:nowrap">${money(top.result, 1)}</span></span>
+      <span class="ns">${n.entries.length} players · ${busts ? busts + ' bust' + (busts > 1 ? 's' : '') : 'no busts'} · biggest stack ${nm(big.p)}, ${big.chips.toLocaleString('en-GB')}</span></span>
+    ${mini(n)}
+    <svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
+  </a>`;
+};
 function viewNights() {
   const ns = [...S.nights].reverse();
-    const mini = n => { // one bar per player, best to worst, drawn to fill the box
-    const W = 64, H = 40, mid = H / 2, k = n.ranked.length, w = W / k;
-    const scale = Math.max(10, ...n.entries.map(e => Math.abs(e.result)));
-    const bars = n.ranked.map((e, i) => {
-      const h = Math.max(2, Math.abs(e.result) / scale * (mid - 1));
-      return `<rect x="${(i * w + w * 0.14).toFixed(1)}" y="${(e.result >= 0 ? mid - h : mid).toFixed(1)}" width="${(w * 0.72).toFixed(1)}" height="${h.toFixed(1)}" rx="1.5" class="${e.result >= 0 ? 'bu' : 'bd'}"/>`;
-    }).join('');
-    return `<svg class="nb" viewBox="0 0 ${W} ${H}" aria-hidden="true"><line x1="0" x2="${W}" y1="${mid}" y2="${mid}" class="bz"/>${bars}</svg>`;
-  };
-  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const card = n => {
-    const top = n.ranked[0], big = n.entries.reduce((a, e) => e.chips > a.chips ? e : a, n.entries[0]);
-    const busts = n.entries.filter(e => !e.chips).length, d = n.undated ? null : parseD(n.date);
-    return `<a class="nc" href="#night-${esc(n.id)}" aria-label="${esc(dateLong(n))}">
-      <span class="nd"><span>${d ? MON[d.getMonth()] : 'Early'}</span><b>${d ? d.getDate() : '?'}</b></span>
-      <span class="nm"><span class="nh">${nm(top.p)} topped it, <span class="up" style="white-space:nowrap">${money(top.result, 1)}</span></span>
-        <span class="ns">${n.entries.length} players · ${busts ? busts + ' bust' + (busts > 1 ? 's' : '') : 'no busts'} · biggest stack ${nm(big.p)}, ${big.chips.toLocaleString('en-GB')}</span></span>
-      ${mini(n)}
-      <svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
-    </a>`;
-  };
   const groups = [];
   for (const n of ns) {
     const key = n.undated ? 'Before the sheet' : n.date.slice(0, 4);
@@ -357,9 +358,109 @@ function viewNights() {
   }
   app.innerHTML = `<section class="band felt"><div class="wrap"><h1 style="margin:0">${S.nights.length} nights at the table</h1></div></section>
   <section class="band"><div class="wrap">${groups.map(g => `
-    <h2 class="yr">${esc(g.key)} <span>· ${g.list.length} night${g.list.length > 1 ? 's' : ''}</span></h2>
-    <div class="nlist">${g.list.map(card).join('')}</div>`).join('')}
+    <h2 class="yr">${esc(g.key)} <span>· ${g.list.length} night${g.list.length > 1 ? 's' : ''}</span>${/^\d{4}$/.test(g.key) ? `<a class="yrlink" href="#year-${g.key}">Year in review →</a>` : ''}</h2>
+    <div class="nlist">${g.list.map(nightCard).join('')}</div>`).join('')}
   </div></section>`;
+}
+
+/* ---------- a year in review ---------- */
+// the year to show off: this year in December, last year in January and February
+function reviewYear() {
+  const d = new Date(), m = d.getMonth(), y = m === 11 ? d.getFullYear() : m <= 1 ? d.getFullYear() - 1 : null;
+  return y && S.nights.some(n => n.date.slice(0, 4) === String(y)) ? y : null;
+}
+function viewYear(y) {
+  const Y = Stats.yearSummary(S, y);
+  if (!Y) return notFound();
+  const share = `${Y.year} in review`;
+  const nightOf = id => S.nights.find(n => n.id === id);
+  const on = id => { const n = nightOf(id); return n.undated ? 'an early night before the sheet' : esc(dateShort(n).replace(/ \d\d$/, '')); };
+  const names = ids => ids.map(nm).join(', ').replace(/, ([^,]*)$/, ' and $1');
+  const plural = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
+  const C = Y.champion;
+  const ng = Stats.nextGame(DATA.settings, S.nights, new Date());
+  const sofar = ng && ng.date.slice(0, 4) === String(Y.year);
+
+  // the year's awards: only the ones the data backs up
+  const A = [];
+  A.push(['gold', 'Champion', [C.p], `${money(C.net, 1)} over ${plural(C.games, 'night')}${Y.championAllUp ? `, and not one losing night` : `, topped ${plural(C.wins, 'night')}`}`]);
+  if (Y.spoon) {
+    const sp = Y.spoon;
+    A.push(['red', 'Wooden spoon', [sp.p], `${money(sp.net)} over ${plural(sp.games, 'night')}${sp.busts >= 2 ? `, busted ${sp.busts} times` : ''}${Y.spoonShare >= 0.4 ? `. ${pct(Y.spoonShare)} of all the money lost this year was theirs` : ''}`]);
+  }
+  A.push(['gold', 'Biggest night', [Y.bestNight.p], `${money(Y.bestNight.result, 1)} on ${on(Y.bestNight.night)}, from ${Y.bestNight.chips.toLocaleString('en-GB')} chips`]);
+  const dbl = {};
+  for (const d of Y.doubles) (dbl[d.p] = dbl[d.p] || new Set()).add(d.a).add(d.b);
+  for (const p in dbl) A.push(['', 'Back to back', [p], `topped ${[...dbl[p]].map(on).join(' and ').replace(/ and (?=.* and )/g, ', ')}`]);
+  if (Y.riser) A.push(['', 'Most improved', [Y.riser.p], `from ${money(Y.riser.was, 1)} in ${Y.prevYear} to ${money(Y.riser.now, 1)}`]);
+  if (Y.faller) A.push(['red', 'Biggest fall', [Y.faller.p], `from ${money(Y.faller.was, 1)} in ${Y.prevYear} to ${money(Y.faller.now, 1)}${Y.fallerAgain ? '. The biggest fall two years running' : ''}`]);
+  if (Y.worstNight.result < 0) A.push(['red', 'Worst night', [Y.worstNight.p], `${money(Y.worstNight.result)} on ${on(Y.worstNight.night)}${!Y.worstNight.chips ? ', every chip gone' : ''}`]);
+  if (Y.everPresent.length) A.push(['', 'Ever-present', Y.everPresent, `played all ${Y.count} nights`]);
+  for (const d of Y.debuts) A.push(['', 'Debut', [d.p], d.result >= 0 ? `came in and finished ${money(d.result, 1)} on a first night` : 'first night at the table']);
+  if (Y.neverUp.length) A.push(['red', 'Still waiting', Y.neverUp, 'no winning night all year']);
+  const guests = Y.cameos.filter(p => !Y.debuts.some(d => d.p === p));
+  if (guests.length) A.push(['', 'Guest appearance', guests, guests.length > 1 ? 'one night each' : 'one night only']);
+  const awards = '<ul class="awards">' + A.map(([t, k, ids, why]) => `<li><span class="tag ${t}">${esc(k)}</span><span><b>${names(ids)}</b> ${esc(why)}</span></li>`).join('') + '</ul>';
+
+  // the calendar: what happened in each month
+  const today = Stats.ymd(new Date()), skipped = DATA.settings.skipped || [];
+  const months = MON.map((m, i) => {
+    const key = `${Y.year}-${String(i + 1).padStart(2, '0')}`;
+    const ns = Y.nights.filter(n => n.date.slice(0, 7) === key);
+    if (ns.length) return `<a class="mo played" href="#night-${esc(ns[0].id)}" title="${esc(dateLong(ns[0]))}: ${esc(S.players[ns[0].ranked[0].p].name)} topped it"><span>${m}</span>${av(ns[0].ranked[0].p)}${ns.length > 1 ? `<i>×${ns.length}</i>` : ''}</a>`;
+    if (skipped.some(d => d.slice(0, 7) === key)) return `<span class="mo off"><span>${m}</span><em>Off</em></span>`;
+    if (key > today.slice(0, 7)) return `<span class="mo later"><span>${m}</span><em>·</em></span>`;
+    return `<span class="mo none"><span>${m}</span><em>–</em></span>`;
+  }).join('');
+  const quiet = Y.quietest
+    ? `<b>The quietest year yet.</b> ${plural(Y.count, 'night')}${Y.prevCount ? `, down from ${Y.prevCount} in ${Y.prevYear}` : ''}${Y.busiest && Y.busiest.year !== Y.prevYear ? `; ${Y.busiest.year} managed ${Y.busiest.count}` : ''}.`
+    : `${plural(Y.count, 'night')}${Y.prevCount ? `, against ${Y.prevCount} in ${Y.prevYear}` : ''}.`;
+  const gap = Y.gap && Y.gap.days >= 56 ? ` The longest wait was ${Math.round(Y.gap.days / 7)} weeks, ${on(Y.gap.from)} to ${on(Y.gap.to)}.` : '';
+
+  // the year's table
+  const max = Math.max(...Y.standings.map(t => Math.abs(t.net)), 1);
+  const rows = Y.standings.map((t, i) => `<tr class="link" data-go="player-${esc(t.p)}"><td class="rk">${medal(i)}</td><td>${who(t.p)}</td>
+    <td class="num">${t.up}–${t.games - t.up}</td><td class="hide-sm" style="width:26%">${bar(t.net, max)}</td><td class="num">${mp(t.net)}</td></tr>`).join('');
+  const stat = (v, l) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`;
+
+  const years = [...new Set(S.nights.map(n => +n.date.slice(0, 4)))];
+  const prev = years.includes(Y.year - 1) ? Y.year - 1 : null, next = years.includes(Y.year + 1) ? Y.year + 1 : null;
+  app.innerHTML = `
+  <section class="band felt"><div class="wrap phero">
+    ${av(C.p, 'xxl')}
+    <div class="hero">
+      <p class="kicker">${Y.year} · the year in review${sofar ? ' so far' : ''}</p>
+      <h1>${Y.championAllUp ? `${nm(C.p)} never had a losing night` : `${nm(C.p)} takes ${Y.year}`}</h1>
+      <p class="lede">${nm(C.p)} finished the year ${countTo(C.net)} up${Y.spoon ? `, while ${nm(Y.spoon.p)} paid for a good chunk of it` : ''}.</p>
+      <div class="row-btns">${prev ? `<a class="btn ghost" style="color:#fff;border-color:#ffffff55" href="#year-${prev}">← ${prev}</a>` : ''}${next ? `<a class="btn ghost" style="color:#fff;border-color:#ffffff55" href="#year-${next}">${next} →</a>` : ''}</div>
+    </div>
+  </div></section>
+  <section class="band"><div class="wrap" style="display:grid;gap:24px">
+    <div data-share="${esc(share)}" class="snapwrap">${snapBtn()}<div class="stat-grid yrstats">
+      ${stat(Y.count, Y.count === 1 ? 'night' : 'nights')}${stat(money(Y.pot).replace('.00', ''), 'on the table')}${stat(Y.standings.length, 'players')}
+      ${stat(Y.busts, Y.busts === 1 ? 'bust' : 'busts')}
+    </div></div>
+    <div class="grid2">
+      <div class="card" data-share="${esc(share)}">${snapBtn()}<h2>The awards</h2>${awards}
+        <div class="row-btns" style="margin-top:14px"><button class="btn" id="copy-year" type="button">Copy the year for the group chat</button></div></div>
+      <div style="display:grid;gap:24px">
+        <div class="card" data-share="${esc(share)}">${snapBtn()}<h3>The calendar</h3><div class="months">${months}</div>
+          <p style="margin:14px 0 0">${quiet}${gap}</p></div>
+        <div class="card" data-share="${esc(share)}">${snapBtn()}<h3>The ${Y.year} table</h3>
+          <table><thead><tr><th class="rk">#</th><th>Player</th><th class="num" title="Nights up–down">Up–down</th><th class="hide-sm"></th><th class="num">Net</th></tr></thead><tbody>${rows}</tbody></table>
+          <p class="small" style="margin:10px 0 0">Winnings at the table in ${Y.year} only, not the bank.</p></div>
+      </div>
+    </div>
+    <div><h2 class="yr">Night by night</h2><div class="nlist">${Y.nights.map(nightCard).join('')}</div></div>
+  </div></section>`;
+
+  $('#copy-year').onclick = e => {
+    const plain = h => h.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+    const lines = [`The Bank — ${Y.year} in review${sofar ? ' so far' : ''}`, `${plural(Y.count, 'night')} · ${money(Y.pot)} on the table · ${Y.standings.length} players`, '',
+      ...A.map(([, k, ids, why]) => `${k}: ${plain(names(ids))} — ${why}`), '',
+      plain(quiet + gap), '', `The ${Y.year} table:`, ...Y.standings.map((t, i) => `${i + 1}. ${S.players[t.p].name} ${money(t.net, 1)}`)];
+    copy(lines.join('\n'), e.currentTarget);
+  };
 }
 
 function viewNight(id) {
@@ -767,13 +868,14 @@ function render() {
   draws = []; chartRO.disconnect();
   const h = location.hash.slice(1) || 'table';
   const top = h.split('-')[0];
-  document.querySelectorAll('#nav a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href').slice(1) === top || (top === 'night' && a.getAttribute('href') === '#nights') || (top === 'player' && a.getAttribute('href') === '#players')));
+  document.querySelectorAll('#nav a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href').slice(1) === top || ((top === 'night' || top === 'year') && a.getAttribute('href') === '#nights') || (top === 'player' && a.getAttribute('href') === '#players')));
   document.querySelectorAll('#nav a[aria-current]').forEach(a => a.setAttribute('aria-current', 'page'));
   if (!S.nights.length && top !== 'enter' && top !== 'admin') return emptyState();
   if (h === 'table') viewTable();
   else if (h === 'tonight') viewTonight();
   else if (h === 'nights') viewNights();
   else if (h.startsWith('night-')) viewNight(h.slice(6));
+  else if (h === 'year' || h.startsWith('year-')) viewYear(h.slice(5) || reviewYear() || new Date().getFullYear());
   else if (h === 'players') viewPlayers();
   else if (h.startsWith('player-')) viewPlayer(h.slice(7));
   else if (h === 'boards') viewBoards();
