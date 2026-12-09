@@ -142,6 +142,8 @@ tbody tr.link{cursor:pointer}tbody tr.link:hover{background:color-mix(in srgb,va
 .av{--c:var(--chip);--f:#fff;flex:none;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;color:var(--f);border:2px solid var(--c);
   font:800 11px/1 Archivo,sans-serif;font-stretch:80%;letter-spacing:.02em;box-shadow:0 1px 3px rgba(0,0,0,.3);
   background:radial-gradient(circle,var(--c) 0 55%,color-mix(in srgb,var(--f) 55%,var(--c)) 55% 58%,transparent 58.5%),repeating-conic-gradient(from 8deg,var(--c) 0 30deg,color-mix(in srgb,var(--f) 70%,var(--c)) 30deg 45deg)}
+/* centre the capitals themselves, not the font's line box, which sits the initials high on some phones */
+.av{line-height:normal;text-box:trim-both cap alphabetic}
 .av.lg{width:52px;height:52px;font-size:17px;border-width:3px}
 .av.xl{font-size:.36em;width:2.6em;height:2.6em;border-width:3px;vertical-align:.35em;margin-right:.15em}
 .av.xxl{width:104px;height:104px;font-size:34px;border-width:5px;box-shadow:0 10px 24px rgba(0,0,0,.35)}
